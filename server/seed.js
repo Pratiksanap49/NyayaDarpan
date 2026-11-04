@@ -198,7 +198,7 @@ const seed = async () => {
       new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2),
       new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1),
     ];
-    await Rojnama.create([
+    const sampleRojnamas = await Rojnama.create([
       {
         caseId: pendingCases[0]._id,
         hearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 4),
@@ -276,14 +276,78 @@ const seed = async () => {
       },
     ]);
 
+    const demoCase = pendingCases[4];
+    const demoDates = [
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 90),
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60),
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30),
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 14),
+    ];
+    const demoRojnamas = await Rojnama.create([
+      {
+        caseId: demoCase._id,
+        hearingDate: demoDates[0],
+        purpose: "Filing of the claim and consideration of notice.",
+        business: "The claim was filed and the respondent accepted a copy of the papers.",
+        orderDirections: "Issue notice and list the matter for the respondent's reply.",
+        nextHearingDate: demoDates[1],
+        status: "approved",
+        createdBy: stenographer._id,
+        approvedBy: clerk._id,
+        createdAt: demoDates[0],
+      },
+      {
+        caseId: demoCase._id,
+        hearingDate: demoDates[1],
+        purpose: "Consideration of the respondent's reply and exchange of documents.",
+        business: "The respondent filed a reply and both sides exchanged their listed documents.",
+        orderDirections: "Complete the document list and prepare the first witness for evidence.",
+        nextHearingDate: demoDates[2],
+        status: "approved",
+        createdBy: stenographer._id,
+        approvedBy: clerk._id,
+        createdAt: demoDates[1],
+      },
+      {
+        caseId: demoCase._id,
+        hearingDate: demoDates[2],
+        purpose: "Recording of evidence of the first witness.",
+        business: "The first witness gave evidence and the respondent's questions were recorded.",
+        orderDirections: "List the matter for consideration of the interim request.",
+        nextHearingDate: demoDates[3],
+        status: "approved",
+        createdBy: stenographer._id,
+        approvedBy: clerk._id,
+        createdAt: demoDates[2],
+      },
+      {
+        caseId: demoCase._id,
+        hearingDate: demoDates[3],
+        purpose: "Consideration of the interim request and next steps.",
+        business: "Both sides made submissions on the interim request and the matter was kept for arguments.",
+        orderDirections: "List the matter for arguments on the next hearing date.",
+        nextHearingDate: today,
+        status: "approved",
+        createdBy: stenographer._id,
+        approvedBy: clerk._id,
+        createdAt: demoDates[3],
+      },
+    ]);
+
     const caseById = new Map(
       cases.map((caseRecord) => [caseRecord._id.toString(), caseRecord]),
     );
+    const allRojnamas = [...sampleRojnamas, ...demoRojnamas];
     console.log("Seed summary:", {
       users: users.length,
       cases: cases.length,
       hearings: hearings.length,
-      rojnamas: 4,
+      rojnamas: allRojnamas.length,
+      approvedRojnamas: allRojnamas.filter(({ status }) => status === "approved").length,
+      submittedRojnamas: allRojnamas.filter(({ status }) => status === "submitted").length,
+      needsCorrectionRojnamas: allRojnamas.filter(
+        ({ status }) => status === "needs_correction",
+      ).length,
       roleIds: {
         clerk: DEV_CLERK_ROLE_ID,
         judge: DEV_JUDGE_ROLE_ID,
