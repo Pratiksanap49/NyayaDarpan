@@ -6,7 +6,8 @@
   "types": "module",
   "scripts": {
     "dev": "nodemon index.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "test:brief": "node scripts/testBrief.js"
   },
   "keywords": [],
   "author": "",
