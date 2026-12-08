@@ -160,6 +160,7 @@ const initialState = {
   error: null,
   records: [],
   recordsCase: null,
+  recordsCaseId: null,
   recordsStatus: "idle",
   recordsError: null,
   pending: [],
@@ -226,9 +227,10 @@ const rojnamaSlice = createSlice({
         state.status = "failed";
         state.error = action.payload || "Unable to submit the Rojnama.";
       })
-      .addCase(fetchCaseRecords.pending, (state) => {
+      .addCase(fetchCaseRecords.pending, (state, action) => {
         state.recordsStatus = "loading";
         state.recordsError = null;
+        state.recordsCaseId = action.meta.arg;
       })
       .addCase(fetchCaseRecords.fulfilled, (state, action) => {
         state.records = action.payload.rojnamas;

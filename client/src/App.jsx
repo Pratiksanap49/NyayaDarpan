@@ -6,6 +6,7 @@ import { useAuth } from "./features/auth/useAuth.js";
 import ClerkDashboard from "./pages/ClerkDashboard.jsx";
 import ClerkPendingRojnamas from "./pages/ClerkPendingRojnamas.jsx";
 import ClerkRojnamaReview from "./pages/ClerkRojnamaReview.jsx";
+import ClerkCaseRecords from "./pages/ClerkCaseRecords.jsx";
 import JudgeDashboard from "./pages/JudgeDashboard.jsx";
 import Login from "./pages/Login.jsx";
 import RojnamaForm from "./pages/RojnamaForm.jsx";
@@ -57,6 +58,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={[ROLES.CLERK]}>
               <AddCase />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clerk/cases/:caseId/rojnamas"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.CLERK]}>
+              <ClerkCaseRecords />
             </ProtectedRoute>
           }
         />

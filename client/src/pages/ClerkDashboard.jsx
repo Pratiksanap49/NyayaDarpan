@@ -132,15 +132,10 @@ function ClerkDashboard() {
                 <Button
                   variant="outline"
                   size="md"
-                  disabled={!hearing.rojnamaId}
-                  title={
-                    hearing.rojnamaId
-                      ? "View pending Rojnama"
-                      : "No pending Rojnama for this hearing"
-                  }
+                  title="View Rojnama records"
                   className="min-h-9 px-3 text-xs"
                   onClick={() =>
-                    navigate(`/clerk/rojnama/${hearing.rojnamaId}`)
+                    navigate(`/clerk/cases/${hearing.case.id}/rojnamas`)
                   }
                 >
                   View
