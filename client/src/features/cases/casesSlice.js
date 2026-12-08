@@ -3,6 +3,7 @@ import { logout } from "../auth/authSlice.js";
 import {
   createCase as createCaseRequest,
   getCaseJudges,
+  getCourtCases,
 } from "../../services/caseService.js";
 
 const getErrorMessage = (error, fallback) =>
@@ -30,10 +31,24 @@ export const fetchCaseJudges = createAsyncThunk(
   },
 );
 
+export const fetchCourtCases = createAsyncThunk(
+  "cases/fetchCourtCases",
+  async (_, { rejectWithValue }) => {
+    try {
+      return await getCourtCases();
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Unable to load cases."));
+    }
+  },
+);
+
 const initialState = {
   judges: [],
   judgesStatus: "idle",
   judgesError: null,
+  courtCases: [],
+  courtCasesStatus: "idle",
+  courtCasesError: null,
   createStatus: "idle",
   error: null,
   success: null,
@@ -75,6 +90,18 @@ const casesSlice = createSlice({
       .addCase(fetchCaseJudges.rejected, (state, action) => {
         state.judgesStatus = "failed";
         state.judgesError = action.payload || "Unable to load judges.";
+      })
+      .addCase(fetchCourtCases.pending, (state) => {
+        state.courtCasesStatus = "loading";
+        state.courtCasesError = null;
+      })
+      .addCase(fetchCourtCases.fulfilled, (state, action) => {
+        state.courtCasesStatus = "succeeded";
+        state.courtCases = action.payload;
+      })
+      .addCase(fetchCourtCases.rejected, (state, action) => {
+        state.courtCasesStatus = "failed";
+        state.courtCasesError = action.payload || "Unable to load cases.";
       })
       .addCase(logout, () => initialState);
   },

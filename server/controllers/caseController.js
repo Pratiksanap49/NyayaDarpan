@@ -18,6 +18,25 @@ const getCaseJudges = async (req, res) => {
   }
 };
 
+const getCourtCases = async (req, res) => {
+  try {
+    const cases = await Case.find({ court: req.user.courtId })
+      .select("_id caseNumber title")
+      .sort({ caseNumber: 1 })
+      .lean();
+
+    return res.json(
+      cases.map(({ _id, caseNumber, title }) => ({
+        id: _id.toString(),
+        caseNumber,
+        title,
+      })),
+    );
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to load cases" });
+  }
+};
+
 const createCase = async (req, res) => {
   const body =
     req.body && typeof req.body === "object" ? req.body : {};
@@ -96,4 +115,4 @@ const createCase = async (req, res) => {
   }
 };
 
-export { createCase, getCaseJudges };
+export { createCase, getCaseJudges, getCourtCases };

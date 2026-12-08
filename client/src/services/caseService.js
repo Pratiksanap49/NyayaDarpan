@@ -10,4 +10,9 @@ const getCaseJudges = async () => {
   return response.data;
 };
 
-export { createCase, getCaseJudges };
+const getCourtCases = async () => {
+  const response = await api.get("/cases");
+  return response.data;
+};
+
+export { createCase, getCaseJudges, getCourtCases };

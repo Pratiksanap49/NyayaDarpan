@@ -14,6 +14,7 @@ import StenoDashboard from "./pages/StenoDashboard.jsx";
 import StenoCorrections from "./pages/StenoCorrections.jsx";
 import StenoCorrectionPage from "./pages/StenoCorrectionPage.jsx";
 import AddCase from "./pages/AddCase.jsx";
+import ScheduleHearing from "./pages/ScheduleHearing.jsx";
 import { ROLE_HOME } from "./utils/roleRoutes.js";
 
 function App() {
@@ -56,6 +57,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={[ROLES.CLERK]}>
               <AddCase />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clerk/hearings/new"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.CLERK]}>
+              <ScheduleHearing />
             </ProtectedRoute>
           }
         />

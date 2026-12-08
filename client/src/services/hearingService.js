@@ -10,4 +10,9 @@ const getStats = async () => {
   return response.data;
 };
 
-export { getStats, getTodaySchedule };
+const scheduleHearing = async (data) => {
+  const response = await api.post("/hearings", data);
+  return response.data;
+};
+
+export { getStats, getTodaySchedule, scheduleHearing };

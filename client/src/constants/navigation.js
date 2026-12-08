@@ -16,6 +16,12 @@ export const NAV_CONFIG = {
       ready: true,
     },
     { label: "Add Case", path: "/clerk/cases/new", icon: "cases", ready: true },
+    {
+      label: "Schedule Hearing",
+      path: "/clerk/hearings/new",
+      icon: "cases",
+      ready: true,
+    },
   ],
   [ROLES.STENOGRAPHER]: [
     { label: "Dashboard", path: "/steno", icon: "dashboard", ready: true },
