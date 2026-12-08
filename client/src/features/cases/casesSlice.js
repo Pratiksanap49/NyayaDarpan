@@ -1,0 +1,84 @@
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { logout } from "../auth/authSlice.js";
+import {
+  createCase as createCaseRequest,
+  getCaseJudges,
+} from "../../services/caseService.js";
+
+const getErrorMessage = (error, fallback) =>
+  error.response?.data?.message || fallback;
+
+export const createCase = createAsyncThunk(
+  "cases/createCase",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await createCaseRequest(data);
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Unable to create the case."));
+    }
+  },
+);
+
+export const fetchCaseJudges = createAsyncThunk(
+  "cases/fetchCaseJudges",
+  async (_, { rejectWithValue }) => {
+    try {
+      return await getCaseJudges();
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, "Unable to load judges."));
+    }
+  },
+);
+
+const initialState = {
+  judges: [],
+  judgesStatus: "idle",
+  judgesError: null,
+  createStatus: "idle",
+  error: null,
+  success: null,
+};
+
+const casesSlice = createSlice({
+  name: "cases",
+  initialState,
+  reducers: {
+    resetCreateCase: (state) => {
+      state.createStatus = "idle";
+      state.error = null;
+      state.success = null;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(createCase.pending, (state) => {
+        state.createStatus = "loading";
+        state.error = null;
+        state.success = null;
+      })
+      .addCase(createCase.fulfilled, (state, action) => {
+        state.createStatus = "succeeded";
+        state.success = action.payload;
+      })
+      .addCase(createCase.rejected, (state, action) => {
+        state.createStatus = "failed";
+        state.error = action.payload || "Unable to create the case.";
+      })
+      .addCase(fetchCaseJudges.pending, (state) => {
+        state.judgesStatus = "loading";
+        state.judgesError = null;
+      })
+      .addCase(fetchCaseJudges.fulfilled, (state, action) => {
+        state.judgesStatus = "succeeded";
+        state.judges = action.payload;
+      })
+      .addCase(fetchCaseJudges.rejected, (state, action) => {
+        state.judgesStatus = "failed";
+        state.judgesError = action.payload || "Unable to load judges.";
+      })
+      .addCase(logout, () => initialState);
+  },
+});
+
+export const { resetCreateCase } = casesSlice.actions;
+export default casesSlice.reducer;
