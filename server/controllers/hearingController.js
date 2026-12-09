@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Case from "../models/Case.js";
 import Hearing from "../models/Hearing.js";
+import Rojnama from "../models/Rojnama.js";
 
 const parseHearingDate = (value) => {
   if (typeof value !== "string" || !value.trim()) {
@@ -106,6 +107,23 @@ const getTodayRange = () => {
   return { startOfToday, startOfTomorrow };
 };
 
+const getRojnamaVisibility = (user) => {
+  if (user.role === "stenographer") {
+    return { createdBy: user._id };
+  }
+
+  if (user.role === "clerk") {
+    return { status: { $ne: "draft" } };
+  }
+
+  return { status: "approved" };
+};
+
+const getLocalDayKey = (value) => {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+};
+
 // Return today's hearings in chronological display-time order.
 const getTodaySchedule = async (req, res) => {
   try {
@@ -123,25 +141,52 @@ const getTodaySchedule = async (req, res) => {
         "_id caseNumber title caseType plaintiff defendant",
       )
       .lean();
+    const rojnamas = caseIds.length
+      ? await Rojnama.find({
+          caseId: { $in: caseIds },
+          hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
+          ...getRojnamaVisibility(req.user),
+        })
+          .select("_id caseId hearingDate status updatedAt")
+          .sort({ updatedAt: -1 })
+          .lean()
+      : [];
+    const latestRojnamaByHearing = new Map();
+
+    for (const rojnama of rojnamas) {
+      const key = `${rojnama.caseId}:${getLocalDayKey(rojnama.hearingDate)}`;
+
+      if (!latestRojnamaByHearing.has(key)) {
+        latestRojnamaByHearing.set(key, rojnama);
+      }
+    }
 
     hearings.sort((first, second) =>
       timeToMinutes(first.time) - timeToMinutes(second.time),
     );
 
     return res.json(
-      hearings.map(({ _id, time, status, caseId }) => ({
-        id: _id,
-        time,
-        status,
-        case: {
-          id: caseId._id,
-          caseNumber: caseId.caseNumber,
-          title: caseId.title,
-          caseType: caseId.caseType,
-          plaintiff: caseId.plaintiff,
-          defendant: caseId.defendant,
-        },
-      })),
+      hearings.map(({ _id, time, status, hearingDate, caseId }) => {
+        const rojnama = latestRojnamaByHearing.get(
+          `${caseId._id}:${getLocalDayKey(hearingDate)}`,
+        );
+
+        return {
+          id: _id,
+          time,
+          status,
+          rojnamaStatus: rojnama?.status || null,
+          rojnamaId: rojnama?._id || null,
+          case: {
+            id: caseId._id,
+            caseNumber: caseId.caseNumber,
+            title: caseId.title,
+            caseType: caseId.caseType,
+            plaintiff: caseId.plaintiff,
+            defendant: caseId.defendant,
+          },
+        };
+      }),
     );
   } catch (error) {
     return res.status(500).json({ message: "Failed to load today's schedule" });

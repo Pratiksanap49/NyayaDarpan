@@ -4,15 +4,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
+import StatusBadge from "../components/ui/StatusBadge.jsx";
 import { fetchCaseRecords } from "../features/rojnama/rojnamaSlice.js";
-
-const statusStyles = {
-  draft: "bg-slate-100 text-slate-700",
-  needs_correction: "bg-amber-100 text-amber-800",
-  submitted: "bg-blue-100 text-blue-800",
-  resubmitted: "bg-cyan-100 text-cyan-800",
-  approved: "bg-green-100 text-green-800",
-};
 
 const formatDate = (value) => {
   if (!value) {
@@ -98,11 +91,7 @@ function CaseRecords() {
                           {record.purpose || "-"}
                         </td>
                         <td className="whitespace-nowrap px-5 py-4">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${statusStyles[record.status] || "bg-slate-100 text-slate-700"}`}
-                          >
-                            {record.status}
-                          </span>
+                          <StatusBadge status={record.status} />
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-brand-gray">
                           {formatDate(record.nextHearingDate)}

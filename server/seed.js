@@ -192,16 +192,11 @@ const seed = async () => {
       },
     ]);
 
-    const rojnamaDates = [
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 4),
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 3),
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2),
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1),
-    ];
+    const rojnamaDates = [today, today, today, today];
     const sampleRojnamas = await Rojnama.create([
       {
         caseId: pendingCases[0]._id,
-        hearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 4),
+        hearingDate: today,
         purpose: "Evidence recording and examination of the plaintiff witness.",
         business: "Plaintiff witness was present and affidavit was taken on record.",
         orderDirections: "List the matter for cross-examination of the plaintiff witness.",
@@ -212,18 +207,18 @@ const seed = async () => {
       },
       {
         caseId: pendingCases[1]._id,
-        hearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 3),
+        hearingDate: today,
         purpose: "Consideration of the charge-sheet and submissions of both sides.",
         business: "The prosecutor and defence counsel addressed the court on the charge-sheet.",
         orderDirections: "Defence counsel shall file written submissions before the next date.",
         nextHearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 10),
-        status: "submitted",
+        status: "resubmitted",
         createdBy: stenographer._id,
         createdAt: rojnamaDates[1],
       },
       {
         caseId: pendingCases[2]._id,
-        hearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2),
+        hearingDate: today,
         purpose: "Hearing on the interim maintenance application.",
         business: "Counsel for both parties completed oral submissions on interim relief.",
         orderDirections: "Provide a copy of the income affidavit to the opposite party.",
@@ -264,7 +259,7 @@ const seed = async () => {
       },
       {
         caseId: pendingCases[3]._id,
-        hearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1),
+        hearingDate: today,
         purpose: "Hearing on the petition challenging the demolition notice.",
         business: "The municipal corporation produced the demolition inspection report.",
         orderDirections: "The respondent shall file a reply with supporting records.",
@@ -286,14 +281,13 @@ const seed = async () => {
     const demoRojnamas = await Rojnama.create([
       {
         caseId: demoCase._id,
-        hearingDate: demoDates[0],
+        hearingDate: today,
         purpose: "Filing of the claim and consideration of notice.",
         business: "The claim was filed and the respondent accepted a copy of the papers.",
         orderDirections: "Issue notice and list the matter for the respondent's reply.",
         nextHearingDate: demoDates[1],
-        status: "approved",
+        status: "draft",
         createdBy: stenographer._id,
-        approvedBy: clerk._id,
         createdAt: demoDates[0],
       },
       {

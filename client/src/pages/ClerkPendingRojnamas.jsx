@@ -4,14 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
+import StatusBadge from "../components/ui/StatusBadge.jsx";
 import { fetchPendingRojnamas } from "../features/rojnama/rojnamaSlice.js";
-
-const statusStyles = {
-  submitted: "bg-blue-100 text-blue-800",
-  resubmitted: "bg-cyan-100 text-cyan-800",
-  needs_correction: "bg-amber-100 text-amber-800",
-  approved: "bg-green-100 text-green-800",
-};
 
 const formatDate = (value) => {
   if (!value) {
@@ -97,14 +91,7 @@ function ClerkPendingRojnamas() {
                         {rojnama.purpose || "-"}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${
-                            statusStyles[rojnama.status] ||
-                            "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {rojnama.status || "-"}
-                        </span>
+                        <StatusBadge status={rojnama.status} />
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
                         <Button

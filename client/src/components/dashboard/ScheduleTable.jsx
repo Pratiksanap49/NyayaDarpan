@@ -1,3 +1,7 @@
+import { useNavigate } from "react-router-dom";
+import Button from "../ui/Button.jsx";
+import StatusBadge from "../ui/StatusBadge.jsx";
+
 const statusStyles = {
   Upcoming: "bg-blue-100 text-blue-800",
   Ongoing: "bg-amber-100 text-amber-800",
@@ -14,12 +18,16 @@ const statusStyles = {
 function ScheduleTable({
   hearings = [],
   renderActions,
+  onCreateRojnama,
+  createLoading = false,
   compact = false,
   displayMode = "default",
 }) {
+  const navigate = useNavigate();
   const hasActions = typeof renderActions === "function";
   const isClerk = displayMode === "clerk";
   const isJudge = displayMode === "judge";
+  const isStenographer = displayMode === "stenographer";
 
   if (hearings.length === 0) {
     return (
@@ -62,14 +70,16 @@ function ScheduleTable({
             <th className={`${compact ? "px-2 py-2" : "px-5 py-3"} font-bold`}>
               {isJudge || isClerk ? "Case Status" : "Status"}
             </th>
-            {isClerk ? (
-              <th className={`${compact ? "px-2 py-2" : "px-5 py-3"} font-bold`}>
-                Rojnama Status
-              </th>
-            ) : null}
+            <th className={`${compact ? "px-2 py-2" : "px-5 py-3"} font-bold`}>
+              Rojnama Status
+            </th>
             {hasActions ? (
               <th className={`${compact ? "px-2 py-2" : "px-5 py-3"} font-bold`}>
                 {isJudge ? "AI Brief" : isClerk ? "Action" : "Actions"}
+              </th>
+            ) : isClerk || isStenographer ? (
+              <th className={`${compact ? "px-2 py-2" : "px-5 py-3"} font-bold`}>
+                {isClerk ? "Action" : "Actions"}
               </th>
             ) : null}
             {isClerk ? (
@@ -115,22 +125,107 @@ function ScheduleTable({
                   {hearing.status}
                 </span>
               </td>
-              {isClerk ? (
-                <td className={`${compact ? "px-2 py-2" : "px-5 py-4"} whitespace-nowrap`}>
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
-                      hearing.rojnamaStatus
-                        ? statusStyles[hearing.rojnamaStatus]
-                        : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    {hearing.rojnamaStatus || "—"}
-                  </span>
-                </td>
-              ) : null}
-              {hasActions ? (
+              <td className={`${compact ? "px-2 py-2" : "px-5 py-4"} whitespace-nowrap`}>
+                <StatusBadge status={hearing.rojnamaStatus} />
+              </td>
+              {hasActions && !isClerk && !isStenographer ? (
                 <td className={`${compact ? "px-2 py-2" : "px-5 py-4"} whitespace-nowrap`}>
                   {renderActions(hearing)}
+                </td>
+              ) : null}
+              {isStenographer ? (
+                <td className={`${compact ? "px-2 py-2" : "px-5 py-4"} whitespace-nowrap`}>
+                  <div className="flex flex-wrap gap-1">
+                    {!hearing.rojnamaStatus ? (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        disabled={createLoading}
+                        loading={createLoading}
+                        loadingText="Creating..."
+                        className="min-h-9 rounded px-3 text-xs"
+                        onClick={() => onCreateRojnama(hearing)}
+                      >
+                        Create Rojnama
+                      </Button>
+                    ) : hearing.rojnamaStatus === "draft" ? (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        className="min-h-9 rounded px-3 text-xs"
+                        onClick={() =>
+                          navigate(`/steno/rojnama/${hearing.rojnamaId}`)
+                        }
+                      >
+                        Edit
+                      </Button>
+                    ) : hearing.rojnamaStatus === "needs_correction" ? (
+                      <Button
+                        variant="outline"
+                        size="md"
+                        className="min-h-9 rounded px-3 text-xs"
+                        onClick={() =>
+                          navigate(
+                            `/steno/corrections/${hearing.rojnamaId}`,
+                          )
+                        }
+                      >
+                        Correct
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="outline"
+                      size="md"
+                      onClick={() =>
+                        navigate(`/steno/cases/${hearing.case.id}/rojnamas`)
+                      }
+                      className="min-h-9 rounded px-3 text-xs"
+                    >
+                      Records
+                    </Button>
+                  </div>
+                </td>
+              ) : null}
+              {isClerk ? (
+                <td className={`${compact ? "px-2 py-2" : "px-5 py-4"} whitespace-nowrap`}>
+                  <div className="flex max-w-full flex-wrap gap-1">
+                    <Button
+                      variant="outline"
+                      size="md"
+                      title={
+                        ["submitted", "resubmitted"].includes(
+                          hearing.rojnamaStatus,
+                        )
+                          ? "Review submitted Rojnama"
+                          : "View Rojnama records"
+                      }
+                      className="min-h-9 px-3 text-xs"
+                      onClick={() =>
+                        navigate(
+                          ["submitted", "resubmitted"].includes(
+                            hearing.rojnamaStatus,
+                          )
+                            ? `/clerk/rojnama/${hearing.rojnamaId}`
+                            : `/clerk/cases/${hearing.case.id}/rojnamas`,
+                        )
+                      }
+                    >
+                      {["submitted", "resubmitted"].includes(
+                        hearing.rojnamaStatus,
+                      )
+                        ? "Review"
+                        : "View"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      disabled
+                      title="Clerk editing is not available"
+                      className="min-h-9 px-3 text-xs"
+                    >
+                      Edit
+                    </Button>
+                  </div>
                 </td>
               ) : null}
               {isClerk ? (

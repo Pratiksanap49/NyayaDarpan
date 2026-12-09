@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router-dom";
 import ScheduleTable from "../components/dashboard/ScheduleTable.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
 import Alert from "../components/ui/Alert.jsx";
-import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import { useAuth } from "../features/auth/useAuth.js";
 import {
@@ -14,20 +13,6 @@ import {
 import { fetchPendingRojnamas } from "../features/rojnama/rojnamaSlice.js";
 import { getGreeting } from "../utils/greeting.js";
 
-
-const dateKey = (value) => {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return [
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-  ].join("-");
-};
 
 const formatDate = (value) => {
   if (!value) {
@@ -58,26 +43,6 @@ function ClerkDashboard() {
   }, [dispatch]);
 
   const isLoading = status === "loading" || status === "idle";
-  const pendingByHearing = new Map(
-    pending
-      .filter((rojnama) => dateKey(rojnama.hearingDate) === dateKey(new Date()))
-      .map((rojnama) => [
-        `${rojnama.caseId?._id}-${dateKey(rojnama.hearingDate)}`,
-        rojnama,
-      ]),
-  );
-  const scheduleWithRojnamas = schedule.map((hearing) => {
-    const rojnama = pendingByHearing.get(
-      `${hearing.case.id}-${dateKey(new Date())}`,
-    );
-
-    return {
-      ...hearing,
-      rojnamaId: rojnama?._id,
-      rojnamaStatus: rojnama?.status,
-    };
-  });
-
   return (
     <div className="space-y-5">
       <header>
@@ -125,32 +90,8 @@ function ClerkDashboard() {
         </div>
         <Card className="overflow-hidden rounded-lg">
           <ScheduleTable
-            hearings={scheduleWithRojnamas}
+            hearings={schedule}
             displayMode="clerk"
-            renderActions={(hearing) => (
-              <div className="flex max-w-full flex-wrap gap-1">
-                <Button
-                  variant="outline"
-                  size="md"
-                  title="View Rojnama records"
-                  className="min-h-9 px-3 text-xs"
-                  onClick={() =>
-                    navigate(`/clerk/cases/${hearing.case.id}/rojnamas`)
-                  }
-                >
-                  View
-                </Button>
-                <Button
-                  variant="outline"
-                  size="md"
-                  disabled
-                  title="Clerk editing is not available"
-                  className="min-h-9 px-3 text-xs"
-                >
-                  Edit
-                </Button>
-              </div>
-            )}
           />
         </Card>
       </section>

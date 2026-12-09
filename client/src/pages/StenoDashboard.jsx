@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
-import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import ScheduleTable from "../components/dashboard/ScheduleTable.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
@@ -99,32 +98,10 @@ function StenoDashboard() {
         <Card className="overflow-hidden rounded-lg">
           <ScheduleTable
             hearings={schedule}
+            displayMode="stenographer"
             compact
-            renderActions={(hearing) => (
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  variant="outline"
-                  size="md"
-                  disabled={isCreating}
-                  loading={isCreating}
-                  loadingText="Creating..."
-                  className="min-h-9 rounded px-3 text-xs"
-                  onClick={() => handleCreateRojnama(hearing)}
-                >
-                  Create Rojnama
-                </Button>
-                <Button
-                  variant="outline"
-                  size="md"
-                  onClick={() =>
-                    navigate(`/steno/cases/${hearing.case.id}/rojnamas`)
-                  }
-                  className="min-h-9 rounded px-3 text-xs"
-                >
-                  Records
-                </Button>
-              </div>
-            )}
+            createLoading={isCreating}
+            onCreateRojnama={handleCreateRojnama}
           />
         </Card>
       </section>
