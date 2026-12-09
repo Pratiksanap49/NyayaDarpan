@@ -5,12 +5,13 @@ import {
   scheduleHearing,
 } from "../controllers/hearingController.js";
 import { authorize, protect } from "../middleware/auth.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
 const router = express.Router();
 const allowedRoles = authorize("clerk", "judge", "stenographer");
 
-router.get("/today", protect, allowedRoles, getTodaySchedule);
-router.get("/stats", protect, allowedRoles, getTodayStats);
-router.post("/", protect, authorize("clerk"), scheduleHearing);
+router.get("/today", protect, allowedRoles, asyncHandler(getTodaySchedule));
+router.get("/stats", protect, allowedRoles, asyncHandler(getTodayStats));
+router.post("/", protect, authorize("clerk"), asyncHandler(scheduleHearing));
 
 export default router;

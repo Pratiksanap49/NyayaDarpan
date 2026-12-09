@@ -12,9 +12,7 @@ import {
   submitRojnama as submitRojnamaRequest,
   updateRojnama,
 } from "../../services/rojnamaService.js";
-
-const getErrorMessage = (error, fallback) =>
-  error.response?.data?.message || fallback;
+import { getApiErrorMessage } from "../../utils/apiError.js";
 
 // Create a new draft Rojnama for a hearing.
 export const createDraft = createAsyncThunk(
@@ -24,7 +22,7 @@ export const createDraft = createAsyncThunk(
       return await createRojnamaRequest(data);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to create the Rojnama draft."),
+        getApiErrorMessage(error, "Unable to create the Rojnama draft."),
       );
     }
   },
@@ -38,7 +36,7 @@ export const fetchRojnama = createAsyncThunk(
       return await getRojnama(id);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load the Rojnama."),
+        getApiErrorMessage(error, "Unable to load the Rojnama."),
       );
     }
   },
@@ -52,7 +50,7 @@ export const saveDraft = createAsyncThunk(
       return await updateRojnama(id, data);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to save the Rojnama draft."),
+        getApiErrorMessage(error, "Unable to save the Rojnama draft."),
       );
     }
   },
@@ -66,7 +64,7 @@ export const submitRojnama = createAsyncThunk(
       return await submitRojnamaRequest(id);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to submit the Rojnama."),
+        getApiErrorMessage(error, "Unable to submit the Rojnama."),
       );
     }
   },
@@ -80,7 +78,7 @@ export const fetchCaseRecords = createAsyncThunk(
       return await getCaseRecords(caseId);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load case Rojnama records."),
+        getApiErrorMessage(error, "Unable to load case Rojnama records."),
       );
     }
   },
@@ -94,7 +92,7 @@ export const fetchPendingRojnamas = createAsyncThunk(
       return await getPendingRojnamas();
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load pending Rojnamas."),
+        getApiErrorMessage(error, "Unable to load pending Rojnamas."),
       );
     }
   },
@@ -107,7 +105,7 @@ export const fetchNeedsCorrection = createAsyncThunk(
       return await getNeedsCorrection();
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load Rojnamas needing correction."),
+        getApiErrorMessage(error, "Unable to load Rojnamas needing correction."),
       );
     }
   },
@@ -120,7 +118,7 @@ export const resubmitRojnama = createAsyncThunk(
       return await resubmitRojnamaRequest(id);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to resubmit the Rojnama."),
+        getApiErrorMessage(error, "Unable to resubmit the Rojnama."),
       );
     }
   },
@@ -134,7 +132,7 @@ export const sendRemark = createAsyncThunk(
       return await sendRemarkRequest(id, text);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to send the remark."),
+        getApiErrorMessage(error, "Unable to send the remark."),
       );
     }
   },
@@ -148,7 +146,7 @@ export const approveRojnama = createAsyncThunk(
       return await approveRojnamaRequest(id);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to approve the Rojnama."),
+        getApiErrorMessage(error, "Unable to approve the Rojnama."),
       );
     }
   },
@@ -158,6 +156,7 @@ const initialState = {
   current: null,
   status: "idle",
   error: null,
+  fetchError: null,
   records: [],
   recordsCase: null,
   recordsCaseId: null,
@@ -194,14 +193,17 @@ const rojnamaSlice = createSlice({
       .addCase(fetchRojnama.pending, (state) => {
         state.status = "loading";
         state.error = null;
+        state.fetchError = null;
       })
       .addCase(fetchRojnama.fulfilled, (state, action) => {
         state.current = action.payload;
         state.status = "succeeded";
+        state.fetchError = null;
       })
       .addCase(fetchRojnama.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.payload || "Unable to load the Rojnama.";
+        state.fetchError = state.error;
       })
       .addCase(saveDraft.pending, (state) => {
         state.status = "loading";

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
+import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import ScheduleTable from "../components/dashboard/ScheduleTable.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
@@ -25,7 +26,7 @@ function StenoDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { schedule, stats, status, error } = useSelector(
+  const { schedule, stats, status, error, statsStatus, statsError } = useSelector(
     (state) => state.hearings,
   );
   const { status: rojnamaStatus, error: rojnamaError } = useSelector(
@@ -38,6 +39,7 @@ function StenoDashboard() {
   }, [dispatch]);
 
   const isLoading = status === "loading" || status === "idle";
+  const isLoadingStats = statsStatus === "loading" || statsStatus === "idle";
   const isCreating = rojnamaStatus === "loading";
 
   // Create a draft from a hearing and open its form.
@@ -66,17 +68,29 @@ function StenoDashboard() {
         </p>
       </header>
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
       {rojnamaError ? <Alert variant="error">{rojnamaError}</Alert> : null}
 
-      <section
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-        aria-label="Today's statistics"
-      >
-        <StatCard dashboard icon="▣" variant="blue" label="Total cases today" value={stats?.totalToday ?? "-"} hint="Cases scheduled for hearing" />
-        <StatCard dashboard icon="▤" variant="orange" label="Pending Rojnama entries" value={stats?.pendingCases ?? "-"} hint="Hearing records need to be typed/updated" />
-        <StatCard dashboard icon="●" variant="green" label="Completed Rojnama entries" value={stats?.completed ?? "-"} hint="Rojnamas submitted to Clerk" />
-      </section>
+      {isLoadingStats ? (
+        <p className="text-sm text-brand-muted">Loading statistics...</p>
+      ) : statsError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{statsError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchStats())}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : stats ? (
+        <section
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          aria-label="Today's statistics"
+        >
+          <StatCard dashboard icon="▣" variant="blue" label="Total cases today" value={stats.totalToday} hint="Cases scheduled for hearing" />
+          <StatCard dashboard icon="▤" variant="orange" label="Pending Rojnama entries" value={stats.pendingCases} hint="Hearing records need to be typed/updated" />
+          <StatCard dashboard icon="●" variant="green" label="Completed Rojnama entries" value={stats.completed} hint="Rojnamas submitted to Clerk" />
+        </section>
+      ) : null}
 
       <section aria-labelledby="schedule-heading">
         <div className="mb-2 flex items-center justify-between gap-4">
@@ -91,19 +105,35 @@ function StenoDashboard() {
               Select a hearing to view or update Rojnama
             </p>
           </div>
-          {isLoading ? (
-            <p className="text-sm text-brand-muted">Loading...</p>
-          ) : null}
         </div>
-        <Card className="overflow-hidden rounded-lg">
-          <ScheduleTable
-            hearings={schedule}
-            displayMode="stenographer"
-            compact
-            createLoading={isCreating}
-            onCreateRojnama={handleCreateRojnama}
-          />
-        </Card>
+        {isLoading ? (
+          <p className="text-sm text-brand-muted">Loading today&apos;s schedule...</p>
+        ) : error ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{error}</span>
+              <Button variant="outline" onClick={() => dispatch(fetchSchedule())}>
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        ) : schedule.length === 0 ? (
+          <Card className="overflow-hidden rounded-lg">
+            <p className="px-5 py-10 text-center text-sm text-brand-muted">
+              No hearings scheduled for today.
+            </p>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden rounded-lg">
+            <ScheduleTable
+              hearings={schedule}
+              displayMode="stenographer"
+              compact
+              createLoading={isCreating}
+              onCreateRojnama={handleCreateRojnama}
+            />
+          </Card>
+        )}
       </section>
     </div>
   );

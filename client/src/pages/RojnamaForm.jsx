@@ -10,6 +10,7 @@ import {
   saveDraft,
   submitRojnama,
 } from "../features/rojnama/rojnamaSlice.js";
+import { validateRojnamaForm } from "../utils/formValidation.js";
 
 const editableStatuses = ["draft", "needs_correction"];
 
@@ -35,8 +36,11 @@ function RojnamaForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { current, status, error } = useSelector((state) => state.rojnama);
+  const { current, status, error, fetchError } = useSelector(
+    (state) => state.rojnama,
+  );
   const [form, dispatchForm] = useReducer(formReducer, emptyRojnamaForm);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
@@ -58,7 +62,9 @@ function RojnamaForm() {
     }
   }, [current, id]);
 
-  const isLoading = status === "loading" && !current;
+  const hasCurrentRecord =
+    current && String(current._id || current.id) === id;
+  const isLoading = !hasCurrentRecord && !fetchError;
   const isEditable = editableStatuses.includes(current?.status);
   const isSaving = status === "loading";
 
@@ -68,11 +74,25 @@ function RojnamaForm() {
       name: event.target.name,
       value: event.target.value,
     });
+    setFieldErrors((current) => ({
+      ...current,
+      [event.target.name]: undefined,
+      ...(event.target.name === "hearingDate"
+        ? { nextHearingDate: undefined }
+        : {}),
+    }));
     setSuccessMessage("");
   };
 
   const handleSave = async () => {
     setSuccessMessage("");
+    const errors = validateRojnamaForm(form);
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
     const result = await dispatch(saveDraft({ id, data: form }));
 
     if (saveDraft.fulfilled.match(result)) {
@@ -82,6 +102,15 @@ function RojnamaForm() {
 
   const handleSubmit = async () => {
     setSuccessMessage("");
+    const errors = validateRojnamaForm(form, {
+      requireSubmissionFields: true,
+    });
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
     const saved = await dispatch(saveDraft({ id, data: form }));
 
     if (!saveDraft.fulfilled.match(saved)) {
@@ -99,8 +128,21 @@ function RojnamaForm() {
     return <p className="text-sm text-brand-muted">Loading Rojnama...</p>;
   }
 
-  if (!current) {
-    return error ? <Alert variant="error">{error}</Alert> : null;
+  if (!hasCurrentRecord) {
+    return (
+      <div>
+        {fetchError ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{fetchError}</span>
+              <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        ) : null}
+      </div>
+    );
   }
 
   return (
@@ -114,7 +156,18 @@ function RojnamaForm() {
         </h1>
       </header>
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
+      {fetchError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{fetchError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : error ? (
+        <Alert variant="error">{error}</Alert>
+      ) : null}
       {successMessage ? <Alert variant="success">{successMessage}</Alert> : null}
 
       <Card className="p-5 md:p-7">
@@ -156,6 +209,7 @@ function RojnamaForm() {
             form={form}
             onChange={handleChange}
             readOnly={!isEditable}
+            errors={fieldErrors}
           />
         </div>
 
@@ -174,7 +228,7 @@ function RojnamaForm() {
               onClick={handleSubmit}
               disabled={isSaving}
               loading={isSaving}
-              loadingText="Submitting..."
+              loadingText="Saving..."
             >
               Submit to clerk
             </Button>

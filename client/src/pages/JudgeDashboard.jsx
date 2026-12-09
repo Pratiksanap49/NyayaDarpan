@@ -16,7 +16,7 @@ import { getGreeting } from "../utils/greeting.js";
 function JudgeDashboard() {
   const dispatch = useDispatch();
   const { user } = useAuth();
-  const { schedule, stats, status, error } = useSelector(
+  const { schedule, stats, status, error, statsStatus, statsError } = useSelector(
     (state) => state.hearings,
   );
 
@@ -27,6 +27,7 @@ function JudgeDashboard() {
   }, [dispatch]);
 
   const isLoading = status === "loading" || status === "idle";
+  const isLoadingStats = statsStatus === "loading" || statsStatus === "idle";
 
   return (
     <div className="space-y-5">
@@ -44,16 +45,27 @@ function JudgeDashboard() {
         </p>
       </header>
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
-
-      <section
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-        aria-label="Today's statistics"
-      >
-        <StatCard dashboard icon="▣" label="Total Cases Today" value={stats?.totalToday ?? "-"} hint="Cases scheduled for hearing" />
-        <StatCard dashboard icon="▤" variant="orange" label="Pending Cases" value={stats?.pendingCases ?? "-"} hint="Cases awaiting proceedings" />
-        <StatCard dashboard icon="●" variant="green" label="Completed Cases" value={stats?.completed ?? "-"} hint="Hearings completed today" />
-      </section>
+      {isLoadingStats ? (
+        <p className="text-sm text-brand-muted">Loading statistics...</p>
+      ) : statsError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{statsError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchStats())}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : stats ? (
+        <section
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          aria-label="Today's statistics"
+        >
+          <StatCard dashboard icon="▣" label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
+          <StatCard dashboard icon="▤" variant="orange" label="Pending Cases" value={stats.pendingCases} hint="Cases awaiting proceedings" />
+          <StatCard dashboard icon="●" variant="green" label="Completed Cases" value={stats.completed} hint="Hearings completed today" />
+        </section>
+      ) : null}
 
       <section aria-labelledby="hearings-heading">
         <div className="mb-2 flex items-center justify-between gap-4">
@@ -68,27 +80,46 @@ function JudgeDashboard() {
               Review today&apos;s scheduled hearings
             </p>
           </div>
-          {isLoading ? (
-            <p className="text-sm text-brand-muted">Loading...</p>
-          ) : null}
         </div>
-        <Card className="overflow-hidden rounded-lg">
-          <ScheduleTable
-            hearings={schedule}
-            displayMode="judge"
-            renderActions={() => (
+        {isLoading ? (
+          <p className="text-sm text-brand-muted">Loading today&apos;s hearings...</p>
+        ) : error ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{error}</span>
               <Button
                 variant="outline"
-                size="md"
-                disabled
-                title="Coming soon"
-                className="min-h-9 bg-brand-blue text-white hover:bg-brand-blue-dark"
+                onClick={() => dispatch(fetchSchedule())}
               >
-                AI Brief
+                Retry
               </Button>
-            )}
-          />
-        </Card>
+            </div>
+          </Alert>
+        ) : schedule.length === 0 ? (
+          <Card className="overflow-hidden rounded-lg">
+            <p className="px-5 py-10 text-center text-sm text-brand-muted">
+              No hearings scheduled for today.
+            </p>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden rounded-lg">
+            <ScheduleTable
+              hearings={schedule}
+              displayMode="judge"
+              renderActions={() => (
+                <Button
+                  variant="outline"
+                  size="md"
+                  disabled
+                  title="Coming soon"
+                  className="min-h-9 bg-brand-blue text-white hover:bg-brand-blue-dark"
+                >
+                  AI Brief
+                </Button>
+              )}
+            />
+          </Card>
+        )}
       </section>
       <div className="flex items-start gap-4 rounded-lg border border-[#cfe5fb] bg-[#eaf4ff] p-4">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-blue text-xl font-bold text-white">

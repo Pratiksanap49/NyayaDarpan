@@ -10,6 +10,7 @@ import {
   fetchRojnama,
   sendRemark,
 } from "../features/rojnama/rojnamaSlice.js";
+import { getRemarkFieldError } from "../utils/formValidation.js";
 
 const statusStyles = {
   draft: "bg-slate-100 text-slate-700",
@@ -51,9 +52,13 @@ function ClerkRojnamaReview() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { current, status, error, actionStatus, actionError } = useSelector(
-    (state) => state.rojnama,
-  );
+  const {
+    current,
+    error,
+    fetchError,
+    actionStatus,
+    actionError,
+  } = useSelector((state) => state.rojnama);
   const [remarkText, setRemarkText] = useState("");
   const [remarkError, setRemarkError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -62,7 +67,9 @@ function ClerkRojnamaReview() {
     dispatch(fetchRojnama(id));
   }, [dispatch, id]);
 
-  const isLoading = status === "loading" || status === "idle";
+  const hasCurrentRecord =
+    current && String(current._id || current.id) === id;
+  const isLoading = !hasCurrentRecord && !fetchError;
   const isSubmitting = actionStatus === "loading";
   const isSubmitted = ["submitted", "resubmitted"].includes(current?.status);
 
@@ -73,14 +80,9 @@ function ClerkRojnamaReview() {
 
   const handleSendRemark = async () => {
     const text = remarkText.trim();
-
-    if (!text) {
-      setRemarkError("Remark text is required.");
-      return;
-    }
-
-    if (text.length > 1000) {
-      setRemarkError("Remark must be 1000 characters or fewer.");
+    const validationError = getRemarkFieldError(text);
+    if (validationError) {
+      setRemarkError(validationError);
       return;
     }
 
@@ -104,11 +106,20 @@ function ClerkRojnamaReview() {
     return <p className="text-sm text-brand-muted">Loading Rojnama...</p>;
   }
 
-  if (!current) {
+  if (!hasCurrentRecord) {
     return (
       <div className="space-y-5">
         <BackLink />
-        {error ? <Alert variant="error">{error}</Alert> : null}
+        {fetchError ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{fetchError}</span>
+              <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        ) : null}
       </div>
     );
   }
@@ -129,7 +140,17 @@ function ClerkRojnamaReview() {
         </p>
       </header>
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
+      {error && !fetchError ? <Alert variant="error">{error}</Alert> : null}
+      {fetchError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{fetchError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
       {actionError ? <Alert variant="error">{actionError}</Alert> : null}
       {successMessage ? <Alert variant="success">{successMessage}</Alert> : null}
 
@@ -188,7 +209,7 @@ function ClerkRojnamaReview() {
                   setRemarkError("");
                 }}
                 error={remarkError}
-                maxLength={1000}
+                maxLength={2000}
                 placeholder="Write a correction remark"
               />
               <div className="flex flex-wrap gap-3">
@@ -197,7 +218,7 @@ function ClerkRojnamaReview() {
                   onClick={handleSendRemark}
                   disabled={isSubmitting}
                   loading={isSubmitting}
-                  loadingText="Sending..."
+                  loadingText="Saving..."
                 >
                   Send remarks
                 </Button>

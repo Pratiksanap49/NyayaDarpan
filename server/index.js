@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth.js";
 import hearingRoutes from "./routes/hearings.js";
 import rojnamaRoutes from "./routes/rojnamas.js";
 import caseRoutes from "./routes/cases.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 dotenv.config();
 
@@ -27,6 +28,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/hearings", hearingRoutes);
 app.use("/api/rojnamas", rojnamaRoutes);
 app.use("/api/cases", caseRoutes);
+app.use("/api", notFound);
+app.use(errorHandler);
 
 connectDB().then(() => {
   app.listen(PORT, () => {

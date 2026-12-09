@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import ScheduleTable from "../components/dashboard/ScheduleTable.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
 import Alert from "../components/ui/Alert.jsx";
+import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import { useAuth } from "../features/auth/useAuth.js";
 import {
@@ -28,7 +29,7 @@ function ClerkDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { schedule, stats, status, error } = useSelector(
+  const { schedule, stats, status, error, statsStatus, statsError } = useSelector(
     (state) => state.hearings,
   );
   const { pending, pendingStatus, pendingError } = useSelector(
@@ -43,6 +44,7 @@ function ClerkDashboard() {
   }, [dispatch]);
 
   const isLoading = status === "loading" || status === "idle";
+  const isLoadingStats = statsStatus === "loading" || statsStatus === "idle";
   return (
     <div className="space-y-5">
       <header>
@@ -59,17 +61,28 @@ function ClerkDashboard() {
         </p>
       </header>
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
-
-      <section
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-        aria-label="Today's statistics"
-      >
-        <StatCard dashboard icon="▣" label="Total Cases Today" value={stats?.totalToday ?? "-"} hint="Cases scheduled for hearing" />
-        <StatCard dashboard icon="▤" variant="orange" label="Pending Updates" value={stats?.pendingCases ?? "-"} hint="Rojnama records need to be updated" />
-        <StatCard dashboard icon="●" variant="green" label="Completed Hearings" value={stats?.completed ?? "-"} hint="Hearings completed today" />
-        <StatCard dashboard icon="!" variant="red" label="Next Date Pending" value={stats?.upcoming ?? "-"} hint="Cases require next-date recording" />
-      </section>
+      {isLoadingStats ? (
+        <p className="text-sm text-brand-muted">Loading statistics...</p>
+      ) : statsError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{statsError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchStats())}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : stats ? (
+        <section
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          aria-label="Today's statistics"
+        >
+          <StatCard dashboard icon="▣" label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
+          <StatCard dashboard icon="▤" variant="orange" label="Pending Updates" value={stats.pendingCases} hint="Rojnama records need to be updated" />
+          <StatCard dashboard icon="●" variant="green" label="Completed Hearings" value={stats.completed} hint="Hearings completed today" />
+          <StatCard dashboard icon="!" variant="red" label="Next Date Pending" value={stats.upcoming} hint="Cases require next-date recording" />
+        </section>
+      ) : null}
 
       <section aria-labelledby="schedule-heading">
         <div className="mb-2 flex items-center justify-between gap-4">
@@ -84,16 +97,29 @@ function ClerkDashboard() {
               Select a hearing to view or update Rojnama
             </p>
           </div>
-          {isLoading ? (
-            <p className="text-sm text-brand-muted">Loading...</p>
-          ) : null}
         </div>
-        <Card className="overflow-hidden rounded-lg">
-          <ScheduleTable
-            hearings={schedule}
-            displayMode="clerk"
-          />
-        </Card>
+        {isLoading ? (
+          <p className="text-sm text-brand-muted">Loading today&apos;s schedule...</p>
+        ) : error ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{error}</span>
+              <Button variant="outline" onClick={() => dispatch(fetchSchedule())}>
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        ) : schedule.length === 0 ? (
+          <Card className="overflow-hidden rounded-lg">
+            <p className="px-5 py-10 text-center text-sm text-brand-muted">
+              No hearings scheduled for today.
+            </p>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden rounded-lg">
+            <ScheduleTable hearings={schedule} displayMode="clerk" />
+          </Card>
+        )}
       </section>
       <Card className="p-5">
         <div className="flex items-center justify-between gap-4">
@@ -109,7 +135,17 @@ function ClerkDashboard() {
         </div>
         {pendingError ? (
           <div className="mt-3">
-            <Alert variant="error">{pendingError}</Alert>
+            <Alert variant="error">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>{pendingError}</span>
+                <Button
+                  variant="outline"
+                  onClick={() => dispatch(fetchPendingRojnamas())}
+                >
+                  Retry
+                </Button>
+              </div>
+            </Alert>
           </div>
         ) : pendingStatus === "loading" || pendingStatus === "idle" ? (
           <p className="mt-3 text-sm text-brand-muted">Loading pending Rojnamas...</p>

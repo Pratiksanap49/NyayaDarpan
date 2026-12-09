@@ -1,7 +1,12 @@
 import Input from "../ui/Input.jsx";
 import Textarea from "../ui/Textarea.jsx";
 
-function RojnamaFields({ form, onChange, readOnly = false }) {
+function RojnamaFields({
+  form,
+  onChange,
+  readOnly = false,
+  errors = {},
+}) {
   return (
     <div className="grid gap-5">
       <Input
@@ -12,6 +17,7 @@ function RojnamaFields({ form, onChange, readOnly = false }) {
         value={form.hearingDate}
         onChange={onChange}
         readOnly={readOnly}
+        error={errors.hearingDate}
       />
       <Input
         label="Purpose"
@@ -20,6 +26,8 @@ function RojnamaFields({ form, onChange, readOnly = false }) {
         value={form.purpose}
         onChange={onChange}
         readOnly={readOnly}
+        maxLength={5000}
+        error={errors.purpose}
       />
       <Textarea
         label="Business"
@@ -28,6 +36,8 @@ function RojnamaFields({ form, onChange, readOnly = false }) {
         value={form.business}
         onChange={onChange}
         readOnly={readOnly}
+        maxLength={5000}
+        error={errors.business}
       />
       <Textarea
         label="Order directions"
@@ -36,6 +46,8 @@ function RojnamaFields({ form, onChange, readOnly = false }) {
         value={form.orderDirections}
         onChange={onChange}
         readOnly={readOnly}
+        maxLength={5000}
+        error={errors.orderDirections}
       />
       <Input
         label="Next hearing date"
@@ -45,6 +57,7 @@ function RojnamaFields({ form, onChange, readOnly = false }) {
         value={form.nextHearingDate}
         onChange={onChange}
         readOnly={readOnly}
+        error={errors.nextHearingDate}
       />
     </div>
   );

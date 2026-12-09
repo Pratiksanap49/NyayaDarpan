@@ -1,38 +1,12 @@
-import mongoose from "mongoose";
 import Case from "../models/Case.js";
 import Hearing from "../models/Hearing.js";
 import Rojnama from "../models/Rojnama.js";
-
-const parseHearingDate = (value) => {
-  if (typeof value !== "string" || !value.trim()) {
-    return null;
-  }
-
-  const dateOnly = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  let date;
-
-  if (dateOnly) {
-    const [, year, month, day] = dateOnly;
-    date = new Date(Number(year), Number(month) - 1, Number(day));
-
-    if (
-      date.getFullYear() !== Number(year) ||
-      date.getMonth() !== Number(month) - 1 ||
-      date.getDate() !== Number(day)
-    ) {
-      return null;
-    }
-  } else {
-    date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return null;
-    }
-  }
-
-  date.setHours(0, 0, 0, 0);
-  return date;
-};
+import {
+  isValidObjectId,
+  validateDateField,
+  validateEnumField,
+  validateStringField,
+} from "../utils/validators.js";
 
 const normalizeHearingTime = (value) => {
   if (typeof value !== "string") {
@@ -126,189 +100,174 @@ const getLocalDayKey = (value) => {
 
 // Return today's hearings in chronological display-time order.
 const getTodaySchedule = async (req, res) => {
-  try {
-    const [scopedCases, { startOfToday, startOfTomorrow }] = await Promise.all([
-      getScopedCases(req.user),
-      Promise.resolve(getTodayRange()),
-    ]);
-    const caseIds = scopedCases.map(({ _id }) => _id);
-    const hearings = await Hearing.find({
-      caseId: { $in: caseIds },
-      hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
-    })
-      .populate(
-        "caseId",
-        "_id caseNumber title caseType plaintiff defendant",
-      )
-      .lean();
-    const rojnamas = caseIds.length
-      ? await Rojnama.find({
-          caseId: { $in: caseIds },
-          hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
-          ...getRojnamaVisibility(req.user),
-        })
-          .select("_id caseId hearingDate status updatedAt")
-          .sort({ updatedAt: -1 })
-          .lean()
-      : [];
-    const latestRojnamaByHearing = new Map();
+  const [scopedCases, { startOfToday, startOfTomorrow }] = await Promise.all([
+    getScopedCases(req.user),
+    Promise.resolve(getTodayRange()),
+  ]);
+  const caseIds = scopedCases.map(({ _id }) => _id);
+  const hearings = await Hearing.find({
+    caseId: { $in: caseIds },
+    hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
+  })
+    .populate(
+      "caseId",
+      "_id caseNumber title caseType plaintiff defendant",
+    )
+    .lean();
+  const rojnamas = caseIds.length
+    ? await Rojnama.find({
+        caseId: { $in: caseIds },
+        hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
+        ...getRojnamaVisibility(req.user),
+      })
+        .select("_id caseId hearingDate status updatedAt")
+        .sort({ updatedAt: -1 })
+        .lean()
+    : [];
+  const latestRojnamaByHearing = new Map();
 
-    for (const rojnama of rojnamas) {
-      const key = `${rojnama.caseId}:${getLocalDayKey(rojnama.hearingDate)}`;
+  for (const rojnama of rojnamas) {
+    const key = `${rojnama.caseId}:${getLocalDayKey(rojnama.hearingDate)}`;
 
-      if (!latestRojnamaByHearing.has(key)) {
-        latestRojnamaByHearing.set(key, rojnama);
-      }
+    if (!latestRojnamaByHearing.has(key)) {
+      latestRojnamaByHearing.set(key, rojnama);
     }
-
-    hearings.sort((first, second) =>
-      timeToMinutes(first.time) - timeToMinutes(second.time),
-    );
-
-    return res.json(
-      hearings.map(({ _id, time, status, hearingDate, caseId }) => {
-        const rojnama = latestRojnamaByHearing.get(
-          `${caseId._id}:${getLocalDayKey(hearingDate)}`,
-        );
-
-        return {
-          id: _id,
-          time,
-          status,
-          rojnamaStatus: rojnama?.status || null,
-          rojnamaId: rojnama?._id || null,
-          case: {
-            id: caseId._id,
-            caseNumber: caseId.caseNumber,
-            title: caseId.title,
-            caseType: caseId.caseType,
-            plaintiff: caseId.plaintiff,
-            defendant: caseId.defendant,
-          },
-        };
-      }),
-    );
-  } catch (error) {
-    return res.status(500).json({ message: "Failed to load today's schedule" });
   }
+
+  hearings.sort((first, second) =>
+    timeToMinutes(first.time) - timeToMinutes(second.time),
+  );
+
+  return res.json(
+    hearings.map(({ _id, time, status, hearingDate, caseId }) => {
+      const rojnama = latestRojnamaByHearing.get(
+        `${caseId._id}:${getLocalDayKey(hearingDate)}`,
+      );
+
+      return {
+        id: _id,
+        time,
+        status,
+        rojnamaStatus: rojnama?.status || null,
+        rojnamaId: rojnama?._id || null,
+        case: {
+          id: caseId._id,
+          caseNumber: caseId.caseNumber,
+          title: caseId.title,
+          caseType: caseId.caseType,
+          plaintiff: caseId.plaintiff,
+          defendant: caseId.defendant,
+        },
+      };
+    }),
+  );
 };
 
 const scheduleHearing = async (req, res) => {
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const caseId =
-    typeof body.caseId === "string" ? body.caseId.trim() : "";
-  const hearingDate = parseHearingDate(body.hearingDate);
-  const time = normalizeHearingTime(body.time);
-  const missingFields = [
-    !caseId && "caseId",
-    !body.hearingDate && "hearingDate",
-    !body.time && "time",
-  ].filter(Boolean);
-
-  if (missingFields.length > 0) {
-    return res.status(400).json({
-      message: `Required fields are missing: ${missingFields.join(", ")}`,
-    });
+  const caseIdField = validateStringField(body.caseId, "caseId", {
+    required: true,
+  });
+  if (caseIdField.error) {
+    return res.status(400).json({ message: caseIdField.error });
   }
 
-  if (!mongoose.isValidObjectId(caseId)) {
-    return res.status(400).json({ message: "Please select a valid case" });
+  if (!isValidObjectId(caseIdField.value)) {
+    return res.status(400).json({ message: "caseId must be a valid ObjectId" });
   }
 
-  if (!hearingDate) {
-    return res.status(400).json({ message: "Please provide a valid hearing date" });
+  const dateField = validateDateField(body.hearingDate, "hearingDate", {
+    required: true,
+  });
+  if (dateField.error) {
+    return res.status(400).json({ message: dateField.error });
   }
+  const hearingDate = dateField.value;
+  hearingDate.setHours(0, 0, 0, 0);
 
+  const timeField = validateStringField(body.time, "time", { required: true });
+  if (timeField.error) {
+    return res.status(400).json({ message: timeField.error });
+  }
+  const time = normalizeHearingTime(timeField.value);
   if (!time) {
-    return res.status(400).json({ message: "Please provide a valid hearing time" });
+    return res.status(400).json({ message: "time must be a valid time" });
   }
 
-  const allowedStatuses = Hearing.schema.path("status").enumValues;
-  const status =
-    body.status === undefined ? new Hearing().status : body.status;
-
-  if (
-    typeof status !== "string" ||
-    !allowedStatuses.includes(status.trim())
-  ) {
-    return res.status(400).json({ message: "Please select a valid hearing status" });
+  const statusField = validateEnumField(
+    body.status === undefined ? new Hearing().status : body.status,
+    "status",
+    Hearing.schema.path("status").enumValues,
+    { required: true },
+  );
+  if (statusField.error) {
+    return res.status(400).json({ message: statusField.error });
   }
 
-  try {
-    const caseRecord = await Case.findById(caseId).select("court").lean();
+  const caseRecord = await Case.findById(caseIdField.value)
+    .select("court")
+    .lean();
 
-    if (!caseRecord) {
-      return res.status(404).json({ message: "Case not found" });
-    }
+  if (!caseRecord) {
+    return res.status(404).json({ message: "Case not found" });
+  }
 
-    if (caseRecord.court !== req.user.courtId) {
-      return res.status(403).json({ message: "Case belongs to another court" });
-    }
+  if (caseRecord.court !== req.user.courtId) {
+    return res.status(403).json({ message: "Case belongs to another court" });
+  }
 
-    const startOfNextDay = new Date(hearingDate);
-    startOfNextDay.setDate(startOfNextDay.getDate() + 1);
-    const duplicate = await Hearing.exists({
-      caseId,
-      hearingDate: { $gte: hearingDate, $lt: startOfNextDay },
-      time,
+  const startOfNextDay = new Date(hearingDate);
+  startOfNextDay.setDate(startOfNextDay.getDate() + 1);
+  const duplicate = await Hearing.exists({
+    caseId: caseIdField.value,
+    hearingDate: { $gte: hearingDate, $lt: startOfNextDay },
+  });
+
+  if (duplicate) {
+    return res.status(409).json({
+      message: "A hearing for this case is already scheduled on that date",
     });
-
-    if (duplicate) {
-      return res.status(409).json({
-        message: "A hearing for this case is already scheduled at that time",
-      });
-    }
-
-    const createdHearing = await Hearing.create({
-      caseId,
-      hearingDate,
-      time,
-      status: status.trim(),
-    });
-
-    return res.status(201).json(createdHearing);
-  } catch (error) {
-    if (error instanceof mongoose.Error.ValidationError) {
-      return res.status(400).json({ message: error.message });
-    }
-
-    return res.status(500).json({ message: "Failed to schedule hearing" });
   }
+
+  const createdHearing = await Hearing.create({
+    caseId: caseIdField.value,
+    hearingDate,
+    time,
+    status: statusField.value,
+  });
+
+  return res.status(201).json(createdHearing);
 };
 
 // Return today's hearing status counts and the user's pending-case count.
 const getTodayStats = async (req, res) => {
-  try {
-    const [scopedCases, { startOfToday, startOfTomorrow }] = await Promise.all([
-      getScopedCases(req.user),
-      Promise.resolve(getTodayRange()),
-    ]);
-    const caseIds = scopedCases.map(({ _id }) => _id);
-    const [hearings, pendingCases] = await Promise.all([
-      Hearing.find({
-        caseId: { $in: caseIds },
-        hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
-      })
-        .select("status")
-        .lean(),
-      Promise.resolve(
-        scopedCases.filter(({ status }) => status === "pending").length,
-      ),
-    ]);
+  const [scopedCases, { startOfToday, startOfTomorrow }] = await Promise.all([
+    getScopedCases(req.user),
+    Promise.resolve(getTodayRange()),
+  ]);
+  const caseIds = scopedCases.map(({ _id }) => _id);
+  const [hearings, pendingCases] = await Promise.all([
+    Hearing.find({
+      caseId: { $in: caseIds },
+      hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
+    })
+      .select("status")
+      .lean(),
+    Promise.resolve(
+      scopedCases.filter(({ status }) => status === "pending").length,
+    ),
+  ]);
 
-    const stats = {
-      totalToday: hearings.length,
-      completed: hearings.filter(({ status }) => status === "Completed").length,
-      ongoing: hearings.filter(({ status }) => status === "Ongoing").length,
-      upcoming: hearings.filter(({ status }) => status === "Upcoming").length,
-      scheduled: hearings.filter(({ status }) => status === "Scheduled").length,
-      pendingCases,
-    };
+  const stats = {
+    totalToday: hearings.length,
+    completed: hearings.filter(({ status }) => status === "Completed").length,
+    ongoing: hearings.filter(({ status }) => status === "Ongoing").length,
+    upcoming: hearings.filter(({ status }) => status === "Upcoming").length,
+    scheduled: hearings.filter(({ status }) => status === "Scheduled").length,
+    pendingCases,
+  };
 
-    return res.json(stats);
-  } catch (error) {
-    return res.status(500).json({ message: "Failed to load today's stats" });
-  }
+  return res.json(stats);
 };
 
 export { getTodaySchedule, getTodayStats, scheduleHearing };

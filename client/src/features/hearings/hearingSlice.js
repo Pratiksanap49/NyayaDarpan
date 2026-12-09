@@ -5,9 +5,7 @@ import {
   getTodaySchedule,
   scheduleHearing as scheduleHearingRequest,
 } from "../../services/hearingService.js";
-
-const getErrorMessage = (error, fallback) =>
-  error.response?.data?.message || fallback;
+import { getApiErrorMessage } from "../../utils/apiError.js";
 
 // Fetch the authenticated user's schedule for today.
 export const fetchSchedule = createAsyncThunk(
@@ -17,7 +15,7 @@ export const fetchSchedule = createAsyncThunk(
       return await getTodaySchedule();
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load today's schedule."),
+        getApiErrorMessage(error, "Unable to load today's schedule."),
       );
     }
   },
@@ -31,7 +29,7 @@ export const fetchStats = createAsyncThunk(
       return await getStats();
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to load today's statistics."),
+        getApiErrorMessage(error, "Unable to load today's statistics."),
       );
     }
   },
@@ -44,7 +42,7 @@ export const scheduleHearing = createAsyncThunk(
       return await scheduleHearingRequest(data);
     } catch (error) {
       return rejectWithValue(
-        getErrorMessage(error, "Unable to schedule the hearing."),
+        getApiErrorMessage(error, "Unable to schedule the hearing."),
       );
     }
   },
@@ -55,6 +53,8 @@ const initialState = {
   stats: null,
   status: "idle",
   error: null,
+  statsStatus: "idle",
+  statsError: null,
   schedulingStatus: "idle",
   scheduleError: null,
   scheduledHearing: null,
@@ -85,16 +85,17 @@ const hearingSlice = createSlice({
         state.error = action.payload || "Unable to load today's schedule.";
       })
       .addCase(fetchStats.pending, (state) => {
-        state.status = "loading";
-        state.error = null;
+        state.statsStatus = "loading";
+        state.statsError = null;
       })
       .addCase(fetchStats.fulfilled, (state, action) => {
         state.stats = action.payload;
-        state.status = "succeeded";
+        state.statsStatus = "succeeded";
       })
       .addCase(fetchStats.rejected, (state, action) => {
-        state.status = "failed";
-        state.error = action.payload || "Unable to load today's statistics.";
+        state.statsStatus = "failed";
+        state.statsError =
+          action.payload || "Unable to load today's statistics.";
       })
       .addCase(scheduleHearing.pending, (state) => {
         state.schedulingStatus = "loading";

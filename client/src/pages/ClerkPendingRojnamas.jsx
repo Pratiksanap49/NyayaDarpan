@@ -51,7 +51,19 @@ function ClerkPendingRojnamas() {
         </p>
       </header>
 
-      {pendingError ? <Alert variant="error">{pendingError}</Alert> : null}
+      {pendingError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{pendingError}</span>
+            <Button
+              variant="outline"
+              onClick={() => dispatch(fetchPendingRojnamas())}
+            >
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
       {isLoading ? (
         <p className="text-sm text-brand-muted">Loading pending Rojnamas...</p>
       ) : null}

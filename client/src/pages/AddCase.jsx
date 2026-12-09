@@ -12,6 +12,10 @@ import {
   fetchCaseJudges,
   resetCreateCase,
 } from "../features/cases/casesSlice.js";
+import {
+  getAllowedValueError,
+  validateRequiredFields,
+} from "../utils/formValidation.js";
 
 const initialForm = {
   caseNumber: "",
@@ -27,12 +31,20 @@ const caseTypes = ["Civil", "Criminal", "Family", "Writ"].map((value) => ({
   label: value,
 }));
 
-const validateForm = (form) =>
-  Object.fromEntries(
-    Object.entries(form)
-      .filter(([, value]) => !value.trim())
-      .map(([field]) => [field, "This field is required."]),
+const validateForm = (form) => {
+  const errors = validateRequiredFields(form, Object.keys(initialForm));
+  const caseTypeError = getAllowedValueError(
+    form.caseType,
+    caseTypes.map(({ value }) => value),
+    "case type",
   );
+
+  if (caseTypeError) {
+    errors.caseType = caseTypeError;
+  }
+
+  return errors;
+};
 
 function AddCase() {
   const dispatch = useDispatch();
@@ -101,7 +113,16 @@ function AddCase() {
         </Alert>
       )}
       {error && <Alert variant="error">{error}</Alert>}
-      {judgesError && <Alert variant="error">{judgesError}</Alert>}
+      {judgesError && (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{judgesError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchCaseJudges())}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      )}
 
       <Card className="p-4 md:p-6">
         <form className="space-y-5" onSubmit={handleSubmit} noValidate>
@@ -195,7 +216,9 @@ function AddCase() {
                   label: name,
                 }))}
                 placeholder={
-                  judgesStatus === "loading" ? "Loading judges..." : "Select judge"
+                  judgesStatus === "loading" || judgesStatus === "idle"
+                    ? "Loading judges..."
+                    : "Select judge"
                 }
                 error={fieldErrors.judge}
                 disabled={judgesStatus !== "succeeded" || judges.length === 0}

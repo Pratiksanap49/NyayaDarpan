@@ -12,9 +12,9 @@ import {
 } from "../features/rojnama/rojnamaSlice.js";
 import {
   emptyRojnamaForm,
-  getMissingRojnamaFields,
   toDateInputValue,
 } from "../utils/rojnamaForm.js";
+import { validateRojnamaForm } from "../utils/formValidation.js";
 
 const statusStyles = {
   needs_correction: "bg-amber-100 text-amber-800",
@@ -45,11 +45,16 @@ function StenoCorrectionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { current, status, error, actionStatus, actionError } = useSelector(
-    (state) => state.rojnama,
-  );
+  const {
+    current,
+    status,
+    error,
+    fetchError,
+    actionStatus,
+    actionError,
+  } = useSelector((state) => state.rojnama);
   const [form, dispatchForm] = useReducer(formReducer, emptyRojnamaForm);
-  const [fieldError, setFieldError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
@@ -71,7 +76,9 @@ function StenoCorrectionPage() {
     }
   }, [current, id]);
 
-  const isLoading = status === "loading" && !current;
+  const hasCurrentRecord =
+    current && String(current._id || current.id) === id;
+  const isLoading = !hasCurrentRecord && !fetchError;
   const isNeedsCorrection = current?.status === "needs_correction";
   const isSaving = actionStatus === "loading" || status === "loading";
 
@@ -81,11 +88,24 @@ function StenoCorrectionPage() {
       name: event.target.name,
       value: event.target.value,
     });
-    setFieldError("");
+    setFieldErrors((current) => ({
+      ...current,
+      [event.target.name]: undefined,
+      ...(event.target.name === "hearingDate"
+        ? { nextHearingDate: undefined }
+        : {}),
+    }));
     setSuccessMessage("");
   };
 
   const saveChanges = async () => {
+    const errors = validateRojnamaForm(form);
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      return null;
+    }
+
     const result = await dispatch(saveDraft({ id, data: form }));
 
     if (saveDraft.fulfilled.match(result)) {
@@ -97,10 +117,12 @@ function StenoCorrectionPage() {
   };
 
   const handleResubmit = async () => {
-    const missingFields = getMissingRojnamaFields(form);
+    const errors = validateRojnamaForm(form, {
+      requireSubmissionFields: true,
+    });
+    setFieldErrors(errors);
 
-    if (missingFields.length > 0) {
-      setFieldError(`Complete these fields: ${missingFields.join(", ")}`);
+    if (Object.keys(errors).length > 0) {
       return;
     }
 
@@ -122,11 +144,39 @@ function StenoCorrectionPage() {
     return <p className="text-sm text-brand-muted">Loading Rojnama...</p>;
   }
 
-  if (!current || !isNeedsCorrection) {
+  if (!hasCurrentRecord) {
     return (
       <div className="space-y-5">
         <BackLink />
-        {error ? <Alert variant="error">{error}</Alert> : null}
+        {fetchError ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{fetchError}</span>
+              <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (!isNeedsCorrection) {
+    return (
+      <div className="space-y-5">
+        <BackLink />
+        {error && !fetchError ? <Alert variant="error">{error}</Alert> : null}
+        {fetchError ? (
+          <Alert variant="error">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>{fetchError}</span>
+              <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        ) : null}
         {current ? (
           <Alert variant="info">
             This Rojnama is {current.status} and cannot be corrected here.
@@ -155,9 +205,18 @@ function StenoCorrectionPage() {
         </p>
       </header>
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
+      {error && !fetchError ? <Alert variant="error">{error}</Alert> : null}
+      {fetchError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{fetchError}</span>
+            <Button variant="outline" onClick={() => dispatch(fetchRojnama(id))}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
       {actionError ? <Alert variant="error">{actionError}</Alert> : null}
-      {fieldError ? <Alert variant="error">{fieldError}</Alert> : null}
       {successMessage ? <Alert variant="success">{successMessage}</Alert> : null}
 
       <Card className="p-5 md:p-7">
@@ -204,7 +263,11 @@ function StenoCorrectionPage() {
         <section className="mt-6 border-t border-brand-border pt-6">
           <h2 className="text-lg font-bold text-brand-navy">Edit Rojnama</h2>
           <div className="mt-4">
-            <RojnamaFields form={form} onChange={handleChange} />
+            <RojnamaFields
+              form={form}
+              onChange={handleChange}
+              errors={fieldErrors}
+            />
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button
@@ -220,7 +283,7 @@ function StenoCorrectionPage() {
               onClick={handleResubmit}
               disabled={isSaving}
               loading={isSaving}
-              loadingText="Resubmitting..."
+              loadingText="Saving..."
             >
               Resubmit to clerk
             </Button>

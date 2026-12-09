@@ -11,6 +11,12 @@ import {
   resetScheduleHearing,
   scheduleHearing,
 } from "../features/hearings/hearingSlice.js";
+import {
+  getAllowedValueError,
+  getDateFieldError,
+  isValidTimeInput,
+  validateRequiredFields,
+} from "../utils/formValidation.js";
 
 const initialForm = {
   caseId: "",
@@ -23,12 +29,31 @@ const hearingStatuses = ["Scheduled", "Upcoming", "Ongoing", "Completed"].map(
   (value) => ({ value, label: value }),
 );
 
-const validateForm = (form) =>
-  Object.fromEntries(
-    Object.entries(form)
-      .filter(([, value]) => !value.trim())
-      .map(([field]) => [field, "This field is required."]),
+const validateForm = (form) => {
+  const errors = validateRequiredFields(form, ["caseId", "time", "status"]);
+  const hearingDateError = getDateFieldError(
+    form.hearingDate,
+    "Hearing date",
+    { required: true },
   );
+  const statusError = getAllowedValueError(
+    form.status,
+    hearingStatuses.map(({ value }) => value),
+    "status",
+  );
+
+  if (hearingDateError) {
+    errors.hearingDate = hearingDateError;
+  }
+  if (form.time && !isValidTimeInput(form.time)) {
+    errors.time = "Enter a valid time.";
+  }
+  if (statusError) {
+    errors.status = statusError;
+  }
+
+  return errors;
+};
 
 const toDisplayTime = (value) => {
   const [hours, minutes] = value.split(":").map(Number);
@@ -86,7 +111,8 @@ function ScheduleHearing() {
     }
   };
 
-  const isLoadingCases = courtCasesStatus === "loading";
+  const isLoadingCases =
+    courtCasesStatus === "loading" || courtCasesStatus === "idle";
   const hasCases = courtCases.length > 0;
 
   return (
@@ -125,7 +151,19 @@ function ScheduleHearing() {
         <Alert variant="success">Hearing scheduled successfully.</Alert>
       )}
       {scheduleError && <Alert variant="error">{scheduleError}</Alert>}
-      {courtCasesError && <Alert variant="error">{courtCasesError}</Alert>}
+      {courtCasesError && (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{courtCasesError}</span>
+            <Button
+              variant="outline"
+              onClick={() => dispatch(fetchCourtCases())}
+            >
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      )}
 
       {courtCasesStatus === "succeeded" && !hasCases && (
         <Alert variant="info">No cases are available in your court.</Alert>

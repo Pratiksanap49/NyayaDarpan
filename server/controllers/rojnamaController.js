@@ -1,13 +1,15 @@
-import mongoose from "mongoose";
 import Case from "../models/Case.js";
 import Rojnama from "../models/Rojnama.js";
+import {
+  isValidObjectId,
+  validateDateField,
+  validateStringField,
+} from "../utils/validators.js";
 
-const editableFields = [
-  "hearingDate",
+const textFields = [
   "purpose",
   "business",
   "orderDirections",
-  "nextHearingDate",
 ];
 
 // Return whether a case belongs to the authenticated user's court.
@@ -27,43 +29,58 @@ const getRecordsVisibility = (user) => {
   return { status: "approved" };
 };
 
-const hasInvalidObjectId = (id) => !mongoose.isValidObjectId(id);
+const hasInvalidObjectId = (id) => !isValidObjectId(String(id || ""));
 
-// Normalize date input to the server's local start of day.
-const toLocalStartOfDay = (value) => {
-  if (value === "" || value === null || value === undefined) {
-    return value;
+const validateRojnamaFields = (body, current = {}) => {
+  const hearingDateInput =
+    body.hearingDate !== undefined ? body.hearingDate : current.hearingDate;
+  const hearingDate = validateDateField(hearingDateInput, "hearingDate", {
+    required: true,
+  });
+
+  if (hearingDate.error) {
+    return { error: hearingDate.error };
   }
 
-  if (typeof value === "string") {
-    const dateOnlyMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const nextHearingDateInput =
+    body.nextHearingDate !== undefined
+      ? body.nextHearingDate
+      : current.nextHearingDate;
+  const nextHearingDate = validateDateField(
+    nextHearingDateInput,
+    "nextHearingDate",
+  );
 
-    if (dateOnlyMatch) {
-      return new Date(
-        Number(dateOnlyMatch[1]),
-        Number(dateOnlyMatch[2]) - 1,
-        Number(dateOnlyMatch[3]),
-      );
+  if (nextHearingDate.error) {
+    return { error: nextHearingDate.error };
+  }
+
+  if (
+    nextHearingDate.value &&
+    nextHearingDate.value < hearingDate.value
+  ) {
+    return {
+      error: "nextHearingDate must not be before hearingDate",
+    };
+  }
+
+  const values = {
+    hearingDate: hearingDate.value,
+    nextHearingDate: nextHearingDate.value,
+  };
+
+  for (const field of textFields) {
+    const value = body[field] !== undefined ? body[field] : current[field];
+    const result = validateStringField(value, field, { maxLength: 5000 });
+
+    if (result.error) {
+      return { error: result.error };
     }
+
+    values[field] = result.value;
   }
 
-  const date = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-};
-
-const applyEditableFields = (rojnama, body) => {
-  for (const field of editableFields) {
-    if (body[field] !== undefined) {
-      rojnama[field] = ["hearingDate", "nextHearingDate"].includes(field)
-        ? toLocalStartOfDay(body[field])
-        : body[field];
-    }
-  }
+  return { values, error: null };
 };
 
 const invalidImmutableFields = (body) =>
@@ -73,10 +90,8 @@ const invalidImmutableFields = (body) =>
 
 const getMissingRequiredFields = (rojnama) =>
   [
-    ["hearingDate", rojnama.hearingDate],
     ["purpose", rojnama.purpose],
     ["business", rojnama.business],
-    ["orderDirections", rojnama.orderDirections],
   ]
     .filter(
       ([, value]) =>
@@ -86,36 +101,65 @@ const getMissingRequiredFields = (rojnama) =>
     )
     .map(([field]) => field);
 
+const getRojnamaCase = async (rojnama, user) => {
+  const caseId = String(rojnama.caseId || "");
+
+  if (!isValidObjectId(caseId)) {
+    return { error: "caseId must be a valid ObjectId", status: 400 };
+  }
+
+  const caseRecord = await Case.findById(caseId).select("court");
+
+  if (!caseRecord) {
+    return { error: "Case not found", status: 404 };
+  }
+
+  if (!caseIsInUserCourt(caseRecord, user)) {
+    return { error: "Case is outside your court", status: 403 };
+  }
+
+  return { caseRecord };
+};
+
 // Create a draft Rojnama for a case in the stenographer's court.
 const createRojnama = async (req, res) => {
   try {
-    const { caseId } = req.body;
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const caseIdField = validateStringField(body.caseId, "caseId", {
+      required: true,
+    });
 
-    if (!caseId || hasInvalidObjectId(caseId)) {
-      return res.status(400).json({ message: "A valid caseId is required" });
+    if (caseIdField.error) {
+      return res.status(400).json({ message: caseIdField.error });
     }
 
-    const caseRecord = await Case.findById(caseId);
+    if (!isValidObjectId(caseIdField.value)) {
+      return res.status(400).json({ message: "caseId must be a valid ObjectId" });
+    }
+
+    const fieldValidation = validateRojnamaFields(body);
+
+    if (fieldValidation.error) {
+      return res.status(400).json({ message: fieldValidation.error });
+    }
+
+    const caseRecord = await Case.findById(caseIdField.value);
 
     if (!caseIsInUserCourt(caseRecord, req.user)) {
       return res.status(404).json({ message: "Case not found" });
     }
 
     const rojnama = new Rojnama({
-      caseId,
+      caseId: caseIdField.value,
       createdBy: req.user._id,
       status: "draft",
+      ...fieldValidation.values,
     });
-    applyEditableFields(rojnama, req.body);
     await rojnama.save();
 
     return res.status(201).json(rojnama);
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ message: "Invalid Rojnama data" });
-    }
-
-    return res.status(500).json({ message: "Failed to create Rojnama" });
+    throw error;
   }
 };
 
@@ -126,7 +170,8 @@ const updateRojnama = async (req, res) => {
       return res.status(400).json({ message: "Invalid Rojnama id" });
     }
 
-    const immutableFields = invalidImmutableFields(req.body);
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const immutableFields = invalidImmutableFields(body);
 
     if (immutableFields.length > 0) {
       return res.status(400).json({
@@ -144,28 +189,31 @@ const updateRojnama = async (req, res) => {
       return res.status(403).json({ message: "Only the creator can edit this Rojnama" });
     }
 
-    const caseRecord = await Case.findById(rojnama.caseId).select("court");
-
-    if (!caseIsInUserCourt(caseRecord, req.user)) {
-      return res.status(403).json({ message: "Rojnama is outside your court" });
+    const caseValidation = await getRojnamaCase(rojnama, req.user);
+    if (caseValidation.error) {
+      return res
+        .status(caseValidation.status)
+        .json({ message: caseValidation.error });
     }
 
     if (!["draft", "needs_correction"].includes(rojnama.status)) {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "Only draft or needs_correction Rojnamas can be edited",
       });
     }
 
-    applyEditableFields(rojnama, req.body);
+    const fieldValidation = validateRojnamaFields(body, rojnama);
+
+    if (fieldValidation.error) {
+      return res.status(400).json({ message: fieldValidation.error });
+    }
+
+    Object.assign(rojnama, fieldValidation.values);
     await rojnama.save();
 
     return res.json(rojnama);
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ message: "Invalid Rojnama data" });
-    }
-
-    return res.status(500).json({ message: "Failed to update Rojnama" });
+    throw error;
   }
 };
 
@@ -187,11 +235,24 @@ const submitRojnama = async (req, res) => {
     }
 
     if (rojnama.status !== "draft") {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "Only draft Rojnamas can be submitted",
       });
     }
 
+    const caseValidation = await getRojnamaCase(rojnama, req.user);
+    if (caseValidation.error) {
+      return res
+        .status(caseValidation.status)
+        .json({ message: caseValidation.error });
+    }
+
+    const fieldValidation = validateRojnamaFields({}, rojnama);
+    if (fieldValidation.error) {
+      return res.status(400).json({ message: fieldValidation.error });
+    }
+
+    Object.assign(rojnama, fieldValidation.values);
     const missingFields = getMissingRequiredFields(rojnama);
 
     if (missingFields.length > 0) {
@@ -205,11 +266,7 @@ const submitRojnama = async (req, res) => {
 
     return res.json(rojnama);
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ message: "Invalid Rojnama data" });
-    }
-
-    return res.status(500).json({ message: "Failed to submit Rojnama" });
+    throw error;
   }
 };
 
@@ -244,7 +301,7 @@ const getRojnama = async (req, res) => {
 
     return res.json(rojnama);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to load Rojnama" });
+    throw error;
   }
 };
 
@@ -262,9 +319,7 @@ const listNeedsCorrectionRojnamas = async (req, res) => {
 
     return res.json(records);
   } catch (error) {
-    return res
-      .status(500)
-      .json({ message: "Failed to load Rojnamas needing correction" });
+    throw error;
   }
 };
 
@@ -285,18 +340,25 @@ const resubmitRojnama = async (req, res) => {
       return res.status(403).json({ message: "Only the creator can resubmit this Rojnama" });
     }
 
-    const caseRecord = await Case.findById(rojnama.caseId).select("court");
-
-    if (!caseIsInUserCourt(caseRecord, req.user)) {
-      return res.status(403).json({ message: "Rojnama is outside your court" });
+    const caseValidation = await getRojnamaCase(rojnama, req.user);
+    if (caseValidation.error) {
+      return res
+        .status(caseValidation.status)
+        .json({ message: caseValidation.error });
     }
 
     if (rojnama.status !== "needs_correction") {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "Only needs_correction Rojnamas can be resubmitted",
       });
     }
 
+    const fieldValidation = validateRojnamaFields({}, rojnama);
+    if (fieldValidation.error) {
+      return res.status(400).json({ message: fieldValidation.error });
+    }
+
+    Object.assign(rojnama, fieldValidation.values);
     const missingFields = getMissingRequiredFields(rojnama);
 
     if (missingFields.length > 0) {
@@ -310,11 +372,7 @@ const resubmitRojnama = async (req, res) => {
 
     return res.json(rojnama);
   } catch (error) {
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ message: "Invalid Rojnama data" });
-    }
-
-    return res.status(500).json({ message: "Failed to resubmit Rojnama" });
+    throw error;
   }
 };
 
@@ -369,7 +427,7 @@ const listCaseRojnamas = async (req, res) => {
       ),
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to load case Rojnamas" });
+    throw error;
   }
 };
 
@@ -389,7 +447,7 @@ const listPendingRojnamas = async (req, res) => {
 
     return res.json(records.filter((record) => record.caseId));
   } catch (error) {
-    return res.status(500).json({ message: "Failed to load pending Rojnamas" });
+    throw error;
   }
 };
 
@@ -400,10 +458,13 @@ const addRemark = async (req, res) => {
       return res.status(400).json({ message: "Invalid Rojnama id" });
     }
 
-    const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
-
-    if (!text) {
-      return res.status(400).json({ message: "Remark text is required" });
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const textField = validateStringField(body.text, "text", {
+      required: true,
+      maxLength: 2000,
+    });
+    if (textField.error) {
+      return res.status(400).json({ message: textField.error });
     }
 
     const rojnama = await Rojnama.findById(req.params.id);
@@ -413,15 +474,16 @@ const addRemark = async (req, res) => {
     }
 
     if (!["submitted", "resubmitted"].includes(rojnama.status)) {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "Remarks can only be added to submitted or resubmitted Rojnamas",
       });
     }
 
-    const caseRecord = await Case.findById(rojnama.caseId).select("court");
-
-    if (!caseIsInUserCourt(caseRecord, req.user)) {
-      return res.status(403).json({ message: "Rojnama is outside your court" });
+    const caseValidation = await getRojnamaCase(rojnama, req.user);
+    if (caseValidation.error) {
+      return res
+        .status(caseValidation.status)
+        .json({ message: caseValidation.error });
     }
 
     rojnama.revisions.push({
@@ -431,11 +493,11 @@ const addRemark = async (req, res) => {
       business: rojnama.business,
       orderDirections: rojnama.orderDirections,
       nextHearingDate: rojnama.nextHearingDate,
-      returnedRemark: text,
+      returnedRemark: textField.value,
       savedAt: new Date(),
     });
     rojnama.remarks.push({
-      text,
+      text: textField.value,
       author: req.user._id,
       createdAt: new Date(),
     });
@@ -444,7 +506,7 @@ const addRemark = async (req, res) => {
 
     return res.json(rojnama);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to add Rojnama remark" });
+    throw error;
   }
 };
 
@@ -462,15 +524,16 @@ const approveRojnama = async (req, res) => {
     }
 
     if (!["submitted", "resubmitted"].includes(rojnama.status)) {
-      return res.status(400).json({
+      return res.status(409).json({
         message: "Only submitted or resubmitted Rojnamas can be approved",
       });
     }
 
-    const caseRecord = await Case.findById(rojnama.caseId).select("court");
-
-    if (!caseIsInUserCourt(caseRecord, req.user)) {
-      return res.status(403).json({ message: "Rojnama is outside your court" });
+    const caseValidation = await getRojnamaCase(rojnama, req.user);
+    if (caseValidation.error) {
+      return res
+        .status(caseValidation.status)
+        .json({ message: caseValidation.error });
     }
 
     rojnama.status = "approved";
@@ -479,7 +542,7 @@ const approveRojnama = async (req, res) => {
 
     return res.json(rojnama);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to approve Rojnama" });
+    throw error;
   }
 };
 

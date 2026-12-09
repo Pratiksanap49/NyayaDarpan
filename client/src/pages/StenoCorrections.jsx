@@ -48,7 +48,17 @@ function StenoCorrections() {
       </header>
 
       {needsCorrectionError ? (
-        <Alert variant="error">{needsCorrectionError}</Alert>
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{needsCorrectionError}</span>
+            <Button
+              variant="outline"
+              onClick={() => dispatch(fetchNeedsCorrection())}
+            >
+              Retry
+            </Button>
+          </div>
+        </Alert>
       ) : null}
       {isLoading ? (
         <p className="text-sm text-brand-muted">

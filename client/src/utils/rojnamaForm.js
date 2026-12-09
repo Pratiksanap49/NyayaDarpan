@@ -23,8 +23,3 @@ export const toDateInputValue = (value) => {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 };
-
-export const getMissingRojnamaFields = (form) =>
-  ["hearingDate", "purpose", "business", "orderDirections"].filter(
-    (field) => !String(form[field] || "").trim(),
-  );

@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { AUTH_STORAGE_KEYS } from "../../constants/app.js";
 import api from "../../services/api.js";
 import { loginRequest } from "../../services/authService.js";
+import { getApiErrorMessage } from "../../utils/apiError.js";
 
 const storages = [localStorage, sessionStorage];
 
@@ -52,10 +53,8 @@ export const loginUser = createAsyncThunk(
       return { token: data.token, user: data.user };
     } catch (error) {
       return rejectWithValue({
-        message:
-          error.response?.data?.message ||
-          "Cannot reach the server. Please try again.",
-        isNetworkError: !error.response,
+        message: getApiErrorMessage(error, "Unable to log in. Please try again."),
+        isNetworkError: !error?.response,
       });
     }
   },
@@ -80,7 +79,10 @@ export const restoreSession = createAsyncThunk(
       return { token: currentAuth.token, user: response.data };
     } catch (error) {
       clearAuthStorage();
-      return rejectWithValue(error);
+      return rejectWithValue({
+        message: getApiErrorMessage(error, "Unable to restore your session."),
+        isNetworkError: !error?.response,
+      });
     }
   },
 );
@@ -91,6 +93,7 @@ const initialState = {
   loading: Boolean(storedAuth.token),
   status: "idle",
   error: null,
+  restoreError: null,
 };
 
 const authSlice = createSlice({
@@ -104,6 +107,7 @@ const authSlice = createSlice({
       state.loading = false;
       state.status = "idle";
       state.error = null;
+      state.restoreError = null;
     },
   },
   extraReducers: (builder) => {
@@ -111,12 +115,14 @@ const authSlice = createSlice({
       .addCase(loginUser.pending, (state) => {
         state.status = "loading";
         state.error = null;
+        state.restoreError = null;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.user = action.payload.user;
         state.token = action.payload.token;
         state.status = "succeeded";
         state.error = null;
+        state.restoreError = null;
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.status = "failed";
@@ -127,6 +133,7 @@ const authSlice = createSlice({
       })
       .addCase(restoreSession.pending, (state) => {
         state.loading = Boolean(state.token);
+        state.restoreError = null;
       })
       .addCase(restoreSession.fulfilled, (state, action) => {
         if (action.payload) {
@@ -135,10 +142,13 @@ const authSlice = createSlice({
         }
         state.loading = false;
       })
-      .addCase(restoreSession.rejected, (state) => {
+      .addCase(restoreSession.rejected, (state, action) => {
         state.user = null;
         state.token = null;
         state.loading = false;
+        state.restoreError = action.payload?.isNetworkError
+          ? action.payload.message
+          : null;
       });
   },
 });

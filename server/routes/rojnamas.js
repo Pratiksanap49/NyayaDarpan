@@ -12,43 +12,64 @@ import {
   updateRojnama,
 } from "../controllers/rojnamaController.js";
 import { authorize, protect } from "../middleware/auth.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
 const router = express.Router();
 
-router.post("/", protect, authorize("stenographer"), createRojnama);
-router.put("/:id", protect, authorize("stenographer"), updateRojnama);
+router.post(
+  "/",
+  protect,
+  authorize("stenographer"),
+  asyncHandler(createRojnama),
+);
+router.put("/:id", protect, authorize("stenographer"), asyncHandler(updateRojnama));
 router.patch(
   "/:id/resubmit",
   protect,
   authorize("stenographer"),
-  resubmitRojnama,
+  asyncHandler(resubmitRojnama),
 );
 router.patch(
   "/:id/submit",
   protect,
   authorize("stenographer"),
-  submitRojnama,
+  asyncHandler(submitRojnama),
 );
-router.get("/pending", protect, authorize("clerk"), listPendingRojnamas);
+router.get(
+  "/pending",
+  protect,
+  authorize("clerk"),
+  asyncHandler(listPendingRojnamas),
+);
 router.get(
   "/needs-correction",
   protect,
   authorize("stenographer"),
-  listNeedsCorrectionRojnamas,
+  asyncHandler(listNeedsCorrectionRojnamas),
 );
-router.patch("/:id/remarks", protect, authorize("clerk"), addRemark);
-router.patch("/:id/approve", protect, authorize("clerk"), approveRojnama);
+router.patch(
+  "/:id/remarks",
+  protect,
+  authorize("clerk"),
+  asyncHandler(addRemark),
+);
+router.patch(
+  "/:id/approve",
+  protect,
+  authorize("clerk"),
+  asyncHandler(approveRojnama),
+);
 router.get(
   "/case/:caseId",
   protect,
   authorize("stenographer", "clerk", "judge"),
-  listCaseRojnamas,
+  asyncHandler(listCaseRojnamas),
 );
 router.get(
   "/:id",
   protect,
   authorize("stenographer", "clerk", "judge"),
-  getRojnama,
+  asyncHandler(getRojnama),
 );
 
 export default router;

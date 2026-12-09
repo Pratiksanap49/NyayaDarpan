@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { APP_NAME, ROLES } from "../constants/app.js";
+import { useSelector } from "react-redux";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  APP_NAME,
+  ROLES,
+} from "../constants/app.js";
 import Logo from "../components/common/Logo.jsx";
 import {
   Alert,
@@ -12,6 +16,10 @@ import {
 } from "../components/ui/index.js";
 import { useAuth } from "../features/auth/useAuth.js";
 import { ROLE_HOME } from "../utils/roleRoutes.js";
+import {
+  getAllowedValueError,
+  validateRequiredFields,
+} from "../utils/formValidation.js";
 
 const roleDetails = {
   [ROLES.CLERK]: {
@@ -88,12 +96,19 @@ function ArrowIcon() {
 
 function Login() {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { login } = useAuth();
+  const restoreError = useSelector((state) => state.auth.restoreError);
   const [role, setRole] = useState("");
   const [roleId, setRoleId] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    return new URLSearchParams(search).get("sessionExpired") === "1"
+      ? "Session expired, please log in again"
+      : "";
+  });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const selectedRole = roleDetails[role];
@@ -109,9 +124,21 @@ function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    const errors = validateRequiredFields(
+      { role, roleId, password },
+      ["role", "roleId", "password"],
+    );
+    const roleError = getAllowedValueError(
+      role,
+      Object.values(ROLES),
+      "role",
+    );
+    if (roleError) {
+      errors.role = roleError;
+    }
+    setFieldErrors(errors);
 
-    if (!role || !roleId.trim() || !password) {
-      setError("Please select your role and enter your ID and password.");
+    if (Object.keys(errors).length > 0) {
       return;
     }
 
@@ -169,7 +196,9 @@ function Login() {
               </div>
             </header>
 
-            {error && <Alert variant="error">{error}</Alert>}
+            {(error || restoreError) && (
+              <Alert variant="error">{error || restoreError}</Alert>
+            )}
 
             <div className="grid gap-4">
               <Select
@@ -178,6 +207,7 @@ function Login() {
                 value={role}
                 onChange={(event) => {
                   setRole(event.target.value);
+                  setFieldErrors((current) => ({ ...current, role: undefined }));
                   clearError();
                 }}
                 placeholder="Select user"
@@ -186,6 +216,7 @@ function Login() {
                   { value: ROLES.JUDGE, label: "Judge" },
                   { value: ROLES.STENOGRAPHER, label: "Stenographer" },
                 ]}
+                error={fieldErrors.role}
                 required
               />
               <Input
@@ -196,8 +227,13 @@ function Login() {
                 value={roleId}
                 onChange={(event) => {
                   setRoleId(event.target.value);
+                  setFieldErrors((current) => ({
+                    ...current,
+                    roleId: undefined,
+                  }));
                   clearError();
                 }}
+                error={fieldErrors.roleId}
                 placeholder={rolePlaceholder}
                 autoComplete="username"
                 required
@@ -209,8 +245,13 @@ function Login() {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
+                  setFieldErrors((current) => ({
+                    ...current,
+                    password: undefined,
+                  }));
                   clearError();
                 }}
+                error={fieldErrors.password}
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required

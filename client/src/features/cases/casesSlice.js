@@ -5,9 +5,7 @@ import {
   getCaseJudges,
   getCourtCases,
 } from "../../services/caseService.js";
-
-const getErrorMessage = (error, fallback) =>
-  error.response?.data?.message || fallback;
+import { getApiErrorMessage } from "../../utils/apiError.js";
 
 export const createCase = createAsyncThunk(
   "cases/createCase",
@@ -15,7 +13,9 @@ export const createCase = createAsyncThunk(
     try {
       return await createCaseRequest(data);
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error, "Unable to create the case."));
+      return rejectWithValue(
+        getApiErrorMessage(error, "Unable to create the case."),
+      );
     }
   },
 );
@@ -26,7 +26,9 @@ export const fetchCaseJudges = createAsyncThunk(
     try {
       return await getCaseJudges();
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error, "Unable to load judges."));
+      return rejectWithValue(
+        getApiErrorMessage(error, "Unable to load judges."),
+      );
     }
   },
 );
@@ -37,7 +39,9 @@ export const fetchCourtCases = createAsyncThunk(
     try {
       return await getCourtCases();
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error, "Unable to load cases."));
+      return rejectWithValue(
+        getApiErrorMessage(error, "Unable to load cases."),
+      );
     }
   },
 );

@@ -42,10 +42,7 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !isLoginRequest) {
       clearStoredAuth();
-
-      if (window.location.pathname !== "/login") {
-        window.location.assign("/login");
-      }
+      window.location.assign("/login?sessionExpired=1");
     }
 
     return Promise.reject(error);

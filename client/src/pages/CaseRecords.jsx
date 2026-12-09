@@ -53,7 +53,19 @@ function CaseRecords() {
         ) : null}
       </header>
 
-      {recordsError ? <Alert variant="error">{recordsError}</Alert> : null}
+      {recordsError ? (
+        <Alert variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{recordsError}</span>
+            <Button
+              variant="outline"
+              onClick={() => dispatch(fetchCaseRecords(caseId))}
+            >
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
       {isLoading ? (
         <p className="text-sm text-brand-muted">Loading records...</p>
       ) : null}
