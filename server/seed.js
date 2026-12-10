@@ -18,13 +18,6 @@ const DEV_PASSWORD = "password123";
 const startOfDay = (date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
-const formatDate = (date) =>
-  [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-
 const seed = async () => {
   try {
     await connectDB();
@@ -64,16 +57,16 @@ const seed = async () => {
     const cases = await Case.create([
       {
         caseNumber: "CS/101/2026",
-        title: "Dispute over ancestral agricultural land",
+        title: "Anita Patil v. Rajesh Patil",
         caseType: "Civil",
-        plaintiff: "Anita Devi",
-        defendant: "Rajesh Kumar",
+        plaintiff: "Anita Patil",
+        defendant: "Rajesh Patil",
         court: DEV_COURT_ID,
         judge: judge._id,
       },
       {
         caseNumber: "CR/202/2026",
-        title: "State v. Mohan Lal for alleged house trespass",
+        title: "State v. Mohan Lal",
         caseType: "Criminal",
         plaintiff: "State of Maharashtra",
         defendant: "Mohan Lal",
@@ -82,16 +75,16 @@ const seed = async () => {
       },
       {
         caseNumber: "FA/303/2026",
-        title: "Petition for dissolution of marriage",
+        title: "Kavita Patil v. Amit Patil",
         caseType: "Family",
-        plaintiff: "Priya Sharma",
-        defendant: "Amit Sharma",
+        plaintiff: "Kavita Patil",
+        defendant: "Amit Patil",
         court: DEV_COURT_ID,
         judge: judge._id,
       },
       {
         caseNumber: "WP/404/2026",
-        title: "Challenge to municipal demolition notice",
+        title: "Narmada Traders v. Municipal Corporation of Indore",
         caseType: "Writ",
         plaintiff: "Narmada Traders",
         defendant: "Municipal Corporation of Indore",
@@ -100,16 +93,16 @@ const seed = async () => {
       },
       {
         caseNumber: "CS/105/2026",
-        title: "Recovery of unpaid construction contract dues",
+        title: "Ramesh Patil v. Sunita Deshmukh",
         caseType: "Civil",
-        plaintiff: "Mehta Infrastructure Pvt. Ltd.",
-        defendant: "R.K. Builders",
+        plaintiff: "Ramesh Patil",
+        defendant: "Sunita Deshmukh",
         court: DEV_COURT_ID,
         judge: judge._id,
       },
       {
         caseNumber: "CR/206/2026",
-        title: "State v. Farah Begum under theft allegations",
+        title: "State v. Farah Begum",
         caseType: "Criminal",
         plaintiff: "State of Uttar Pradesh",
         defendant: "Farah Begum",
@@ -118,245 +111,328 @@ const seed = async () => {
       },
       {
         caseNumber: "FA/307/2026",
-        title: "Petition for maintenance under family law",
+        title: "Neha Kulkarni v. Sagar Kulkarni",
         caseType: "Family",
-        plaintiff: "Kavita Singh",
-        defendant: "Suresh Singh",
+        plaintiff: "Neha Kulkarni",
+        defendant: "Sagar Kulkarni",
         court: DEV_COURT_ID,
         judge: judge._id,
       },
       {
         caseNumber: "WP/408/2026",
-        title: "Challenge to suspension of government employee",
+        title: "Vikram Patel v. State of Gujarat",
         caseType: "Writ",
         plaintiff: "Vikram Patel",
         defendant: "State of Gujarat",
         court: DEV_COURT_ID,
         judge: judge._id,
-        status: "disposed",
+      },
+      {
+        caseNumber: "CS/109/2026",
+        title: "Shankar Jadhav v. Ganesh Jadhav",
+        caseType: "Civil",
+        plaintiff: "Shankar Jadhav",
+        defendant: "Ganesh Jadhav",
+        court: DEV_COURT_ID,
+        judge: judge._id,
+      },
+      {
+        caseNumber: "CR/210/2026",
+        title: "State v. Imran Shaikh",
+        caseType: "Criminal",
+        plaintiff: "State of Maharashtra",
+        defendant: "Imran Shaikh",
+        court: DEV_COURT_ID,
+        judge: judge._id,
       },
     ]);
 
     const today = startOfDay(new Date());
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const pendingCases = cases.filter(({ status }) => status === "pending");
-    const hearings = await Hearing.create([
+    const dateFromToday = (offset) => {
+      const date = new Date(today);
+      date.setDate(date.getDate() + offset);
+      return startOfDay(date);
+    };
+    const caseByNumber = new Map(
+      cases.map((caseRecord) => [caseRecord.caseNumber, caseRecord]),
+    );
+    const getCaseId = (caseNumber) => caseByNumber.get(caseNumber)._id;
+
+    const hearingSpecs = [
       {
-        caseId: pendingCases[0]._id,
-        hearingDate: today,
+        caseNumber: "CS/101/2026",
+        offset: 0,
+        time: "09:30 AM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "CR/202/2026",
+        offset: 0,
+        time: "10:15 AM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "FA/303/2026",
+        offset: 0,
+        time: "11:00 AM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "WP/404/2026",
+        offset: 0,
+        time: "12:15 PM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "CR/206/2026",
+        offset: 0,
+        time: "02:00 PM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "FA/307/2026",
+        offset: 0,
+        time: "03:30 PM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "CS/105/2026",
+        offset: 0,
+        time: "04:15 PM",
+        status: "Scheduled",
+      },
+      {
+        caseNumber: "CS/105/2026",
+        offset: -90,
         time: "10:00 AM",
         status: "Completed",
       },
       {
-        caseId: pendingCases[1]._id,
-        hearingDate: today,
+        caseNumber: "CS/105/2026",
+        offset: -60,
         time: "11:00 AM",
-        status: "Ongoing",
+        status: "Completed",
       },
       {
-        caseId: pendingCases[2]._id,
-        hearingDate: today,
-        time: "12:30 PM",
+        caseNumber: "CS/105/2026",
+        offset: -30,
+        time: "12:00 PM",
+        status: "Completed",
+      },
+      {
+        caseNumber: "CS/105/2026",
+        offset: -14,
+        time: "01:00 PM",
+        status: "Completed",
+      },
+      {
+        caseNumber: "CS/101/2026",
+        offset: 7,
+        time: "09:30 AM",
         status: "Upcoming",
       },
       {
-        caseId: pendingCases[3]._id,
-        hearingDate: today,
-        time: "2:00 PM",
-        status: "Upcoming",
-      },
-      {
-        caseId: pendingCases[4]._id,
-        hearingDate: today,
-        time: "3:30 PM",
-        status: "Scheduled",
-      },
-      {
-        caseId: pendingCases[5]._id,
-        hearingDate: today,
-        time: "1:30 PM",
-        status: "Scheduled",
-      },
-      {
-        caseId: pendingCases[0]._id,
-        hearingDate: tomorrow,
+        caseNumber: "CR/202/2026",
+        offset: 14,
         time: "10:30 AM",
-        status: "Scheduled",
+        status: "Upcoming",
       },
       {
-        caseId: pendingCases[1]._id,
-        hearingDate: tomorrow,
-        time: "2:30 PM",
-        status: "Scheduled",
+        caseNumber: "WP/408/2026",
+        offset: 21,
+        time: "11:30 AM",
+        status: "Upcoming",
       },
-    ]);
+    ];
+    const hearings = await Hearing.create(
+      hearingSpecs.map(({ caseNumber, offset, time, status }) => ({
+        caseId: getCaseId(caseNumber),
+        hearingDate: dateFromToday(offset),
+        time,
+        status,
+      })),
+    );
 
-    const rojnamaDates = [today, today, today, today];
-    const sampleRojnamas = await Rojnama.create([
-      {
-        caseId: pendingCases[0]._id,
+    const makeRojnama = ({
+      caseNumber,
+      hearingDate,
+      status,
+      createdAt = hearingDate,
+      updatedAt = createdAt,
+      ...fields
+    }) => ({
+      caseId: getCaseId(caseNumber),
+      hearingDate: startOfDay(hearingDate),
+      status,
+      createdBy: stenographer._id,
+      createdAt,
+      updatedAt,
+      ...fields,
+    });
+
+    const todayRojnamas = [
+      makeRojnama({
+        caseNumber: "CR/202/2026",
         hearingDate: today,
-        purpose: "Evidence recording and examination of the plaintiff witness.",
-        business: "Plaintiff witness was present and affidavit was taken on record.",
-        orderDirections: "List the matter for cross-examination of the plaintiff witness.",
-        nextHearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7),
+        status: "draft",
+        purpose: "Recording of evidence of the complainant.",
+        business: "The complainant was present; the matter was kept for examination.",
+        orderDirections: "List for examination of the complainant.",
+        nextHearingDate: dateFromToday(7),
+      }),
+      makeRojnama({
+        caseNumber: "FA/303/2026",
+        hearingDate: today,
         status: "submitted",
-        createdBy: stenographer._id,
-        createdAt: rojnamaDates[0],
-      },
-      {
-        caseId: pendingCases[1]._id,
+        purpose: "Hearing on the application for interim maintenance.",
+        business: "Both parties were heard on the application and filed income affidavits.",
+        orderDirections: "The respondent shall file a reply to the application.",
+        nextHearingDate: dateFromToday(14),
+      }),
+      makeRojnama({
+        caseNumber: "WP/404/2026",
         hearingDate: today,
-        purpose: "Consideration of the charge-sheet and submissions of both sides.",
-        business: "The prosecutor and defence counsel addressed the court on the charge-sheet.",
-        orderDirections: "Defence counsel shall file written submissions before the next date.",
-        nextHearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 10),
         status: "resubmitted",
-        createdBy: stenographer._id,
-        createdAt: rojnamaDates[1],
-      },
-      {
-        caseId: pendingCases[2]._id,
-        hearingDate: today,
-        purpose: "Hearing on the interim maintenance application.",
-        business: "Counsel for both parties completed oral submissions on interim relief.",
-        orderDirections: "Provide a copy of the income affidavit to the opposite party.",
-        nextHearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 14),
-        status: "needs_correction",
+        purpose: "Hearing on the petition challenging the demolition notice.",
+        business: "The corporation produced the inspection report and counsel addressed the court.",
+        orderDirections: "The petitioner may file a short rejoinder before the next date.",
+        nextHearingDate: dateFromToday(21),
         remarks: [
           {
-            text: "Please record the exhibit numbers for the income affidavits.",
+            text: "Please identify the inspection report by its exhibit number.",
             author: clerk._id,
-            createdAt: rojnamaDates[2],
+            createdAt: today,
           },
         ],
-        revisions: [
+      }),
+      makeRojnama({
+        caseNumber: "CR/206/2026",
+        hearingDate: today,
+        status: "needs_correction",
+        purpose: "Consideration of the charge and the prosecution papers.",
+        business: "The prosecutor and defence counsel were heard on the papers.",
+        orderDirections: "List the matter for further consideration of charge.",
+        nextHearingDate: dateFromToday(10),
+        remarks: [
           {
-            version: 1,
-            hearingDate: new Date(
-              today.getFullYear(),
-              today.getMonth(),
-              today.getDate() - 2,
-            ),
-            purpose: "Hearing on the interim maintenance application.",
-            business:
-              "Counsel for both parties completed oral submissions on interim relief.",
-            orderDirections:
-              "Provide a copy of the income affidavit to the opposite party.",
-            nextHearingDate: new Date(
-              today.getFullYear(),
-              today.getMonth(),
-              today.getDate() + 14,
-            ),
-            returnedRemark:
-              "Please record the exhibit numbers for the income affidavits.",
-            savedAt: rojnamaDates[2],
+            text: "Please record the exhibit number of the seizure panchnama.",
+            author: clerk._id,
+            createdAt: today,
           },
         ],
-        createdBy: stenographer._id,
-        createdAt: rojnamaDates[2],
-      },
-      {
-        caseId: pendingCases[3]._id,
+      }),
+      makeRojnama({
+        caseNumber: "FA/307/2026",
         hearingDate: today,
-        purpose: "Hearing on the petition challenging the demolition notice.",
-        business: "The municipal corporation produced the demolition inspection report.",
-        orderDirections: "The respondent shall file a reply with supporting records.",
-        nextHearingDate: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 21),
         status: "approved",
-        createdBy: stenographer._id,
+        purpose: "Hearing on the petition for maintenance.",
+        business: "The petitioner and respondent were represented; submissions were heard.",
+        orderDirections: "Both parties shall file updated income affidavits.",
+        nextHearingDate: dateFromToday(14),
         approvedBy: clerk._id,
-        createdAt: rojnamaDates[3],
-      },
-    ]);
-
-    const demoCase = pendingCases[4];
-    const demoDates = [
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 90),
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60),
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30),
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() - 14),
+      }),
     ];
-    const demoRojnamas = await Rojnama.create([
+
+    const historyDates = [-90, -60, -30, -14].map(dateFromToday);
+    const historyEntries = [
       {
-        caseId: demoCase._id,
-        hearingDate: today,
-        purpose: "Filing of the claim and consideration of notice.",
-        business: "The claim was filed and the respondent accepted a copy of the papers.",
-        orderDirections: "Issue notice and list the matter for the respondent's reply.",
-        nextHearingDate: demoDates[1],
-        status: "draft",
-        createdBy: stenographer._id,
-        createdAt: demoDates[0],
+        purpose: "Service of summons and appearance of the defendant.",
+        business: "The defendant appeared and accepted a copy of the plaint.",
+        orderDirections: "The defendant shall file a written statement.",
       },
       {
-        caseId: demoCase._id,
-        hearingDate: demoDates[1],
-        purpose: "Consideration of the respondent's reply and exchange of documents.",
-        business: "The respondent filed a reply and both sides exchanged their listed documents.",
-        orderDirections: "Complete the document list and prepare the first witness for evidence.",
-        nextHearingDate: demoDates[2],
+        purpose: "Recording of evidence of the plaintiff's witness.",
+        business: "The plaintiff's witness was examined and the deposition was taken on record.",
+        orderDirections: "List for cross-examination of the plaintiff's witness.",
+        revision: {
+          purpose: "Recording of plaintiff evidence.",
+          business: "The plaintiff's witness was examined.",
+          orderDirections: "List for cross-examination.",
+          returnedRemark: "Please record the witness's full name in the deposition entry.",
+        },
+      },
+      {
+        purpose: "Cross-examination of the plaintiff's witness.",
+        business: "The witness was cross-examined by counsel for the defendant.",
+        orderDirections: "List for evidence of the defendant.",
+      },
+      {
+        purpose: "Evidence of the defendant.",
+        business: "The defendant's affidavit of evidence was filed and taken on record.",
+        orderDirections: "List for final arguments.",
+      },
+    ];
+    const historyRojnamas = historyDates.map((hearingDate, index) => {
+      const nextHearingDate = historyDates[index + 1] || today;
+      const entry = historyEntries[index];
+      const revision = entry.revision;
+
+      return makeRojnama({
+        caseNumber: "CS/105/2026",
+        hearingDate,
         status: "approved",
-        createdBy: stenographer._id,
+        createdAt: hearingDate,
+        updatedAt: revision ? dateFromToday(-59) : hearingDate,
+        purpose: entry.purpose,
+        business: entry.business,
+        orderDirections: entry.orderDirections,
+        nextHearingDate,
         approvedBy: clerk._id,
-        createdAt: demoDates[1],
-      },
-      {
-        caseId: demoCase._id,
-        hearingDate: demoDates[2],
-        purpose: "Recording of evidence of the first witness.",
-        business: "The first witness gave evidence and the respondent's questions were recorded.",
-        orderDirections: "List the matter for consideration of the interim request.",
-        nextHearingDate: demoDates[3],
-        status: "approved",
-        createdBy: stenographer._id,
-        approvedBy: clerk._id,
-        createdAt: demoDates[2],
-      },
-      {
-        caseId: demoCase._id,
-        hearingDate: demoDates[3],
-        purpose: "Consideration of the interim request and next steps.",
-        business: "Both sides made submissions on the interim request and the matter was kept for arguments.",
-        orderDirections: "List the matter for arguments on the next hearing date.",
-        nextHearingDate: today,
-        status: "approved",
-        createdBy: stenographer._id,
-        approvedBy: clerk._id,
-        createdAt: demoDates[3],
-      },
+        remarks: revision
+          ? [
+              {
+                text: "The witness's full name has been added in the corrected entry; approved.",
+                author: clerk._id,
+                createdAt: dateFromToday(-59),
+              },
+            ]
+          : [],
+        revisions: revision
+          ? [
+              {
+                version: 1,
+                hearingDate,
+                purpose: revision.purpose,
+                business: revision.business,
+                orderDirections: revision.orderDirections,
+                nextHearingDate,
+                returnedRemark: revision.returnedRemark,
+                savedAt: dateFromToday(-59),
+              },
+            ]
+          : [],
+      });
+    });
+    const rojnamas = await Rojnama.create([
+      ...todayRojnamas,
+      ...historyRojnamas,
     ]);
 
-    const caseById = new Map(
-      cases.map((caseRecord) => [caseRecord._id.toString(), caseRecord]),
-    );
-    const allRojnamas = [...sampleRojnamas, ...demoRojnamas];
+    const statuses = [
+      "draft",
+      "submitted",
+      "needs_correction",
+      "resubmitted",
+      "approved",
+    ];
+    console.log('Development password for all users: "password123"');
     console.log("Seed summary:", {
       users: users.length,
       cases: cases.length,
       hearings: hearings.length,
-      rojnamas: allRojnamas.length,
-      approvedRojnamas: allRojnamas.filter(({ status }) => status === "approved").length,
-      submittedRojnamas: allRojnamas.filter(({ status }) => status === "submitted").length,
-      needsCorrectionRojnamas: allRojnamas.filter(
-        ({ status }) => status === "needs_correction",
-      ).length,
+      rojnamas: rojnamas.length,
+      rojnamasByStatus: Object.fromEntries(
+        statuses.map((status) => [
+          status,
+          rojnamas.filter((rojnama) => rojnama.status === status).length,
+        ]),
+      ),
       roleIds: {
         clerk: DEV_CLERK_ROLE_ID,
         judge: DEV_JUDGE_ROLE_ID,
         stenographer: DEV_STENOGRAPHER_ROLE_ID,
       },
     });
-    console.table(
-      hearings.map(({ caseId, hearingDate, time, status }) => ({
-        caseNumber: caseById.get(caseId.toString()).caseNumber,
-        date: formatDate(hearingDate),
-        time,
-        status,
-      })),
-    );
-    console.log('Development password for all users: "password123"');
   } catch (error) {
     console.error("Seed failed:", error);
     process.exitCode = 1;
