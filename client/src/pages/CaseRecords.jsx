@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -25,13 +25,6 @@ function CaseRecords() {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/steno"
-        className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
-      >
-        Back to dashboard
-      </Link>
-
       <header>
         <p className="text-sm font-semibold text-[var(--color-accent)]">
           Case records

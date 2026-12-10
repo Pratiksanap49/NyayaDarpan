@@ -19,17 +19,43 @@ const getCaseJudges = async (req, res) => {
 };
 
 const getCourtCases = async (req, res) => {
-  const cases = await Case.find({ court: req.user.courtId })
-    .select("_id caseNumber title")
+  const caseFilter =
+    req.user.role === "judge"
+      ? { judge: req.user._id }
+      : {
+          court:
+            req.user.role === "stenographer"
+              ? req.user.courtId || null
+              : req.user.courtId,
+        };
+  const cases = await Case.find(caseFilter)
+    .select("_id caseNumber title caseType plaintiff defendant judge status")
+    .populate("judge", "name")
     .sort({ caseNumber: 1 })
     .lean();
 
   return res.json(
-    cases.map(({ _id, caseNumber, title }) => ({
-      id: _id.toString(),
-      caseNumber,
-      title,
-    })),
+    cases.map(
+      ({
+        _id,
+        caseNumber,
+        title,
+        caseType,
+        plaintiff,
+        defendant,
+        judge,
+        status,
+      }) => ({
+        id: _id.toString(),
+        caseNumber,
+        title,
+        caseType,
+        plaintiff,
+        defendant,
+        judge: judge?.name || "-",
+        status,
+      }),
+    ),
   );
 };
 

@@ -9,9 +9,10 @@ import asyncHandler from "../utils/asyncHandler.js";
 
 const router = express.Router();
 const clerkOnly = [protect, authorize("clerk")];
+const caseListRoles = [protect, authorize("clerk", "stenographer", "judge")];
 
 router.get("/judges", ...clerkOnly, asyncHandler(getCaseJudges));
-router.get("/", ...clerkOnly, asyncHandler(getCourtCases));
+router.get("/", ...caseListRoles, asyncHandler(getCourtCases));
 router.post("/", ...clerkOnly, asyncHandler(createCase));
 
 export default router;

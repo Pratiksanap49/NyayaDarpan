@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -141,7 +141,6 @@ function StenoCorrectionPage() {
   if (!hasCurrentRecord) {
     return (
       <div className="space-y-5">
-        <BackLink />
         {fetchError ? (
           <Alert variant="error">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -159,7 +158,6 @@ function StenoCorrectionPage() {
   if (!isNeedsCorrection) {
     return (
       <div className="space-y-5">
-        <BackLink />
         {error && !fetchError ? <Alert variant="error">{error}</Alert> : null}
         {fetchError ? (
           <Alert variant="error">
@@ -186,7 +184,6 @@ function StenoCorrectionPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <BackLink />
       <header>
         <p className="text-sm font-semibold text-[var(--color-accent)]">
           Correction required
@@ -287,17 +284,6 @@ function StenoCorrectionPage() {
         <PreviousVersions revisions={current.revisions} />
       </Card>
     </div>
-  );
-}
-
-function BackLink() {
-  return (
-    <Link
-      to="/steno/corrections"
-      className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
-    >
-      Back to corrections
-    </Link>
   );
 }
 

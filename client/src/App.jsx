@@ -4,6 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { ROLES } from "./constants/app.js";
 import { useAuth } from "./features/auth/useAuth.js";
 import ClerkDashboard from "./pages/ClerkDashboard.jsx";
+import ClerkCases from "./pages/ClerkCases.jsx";
 import ClerkPendingRojnamas from "./pages/ClerkPendingRojnamas.jsx";
 import ClerkRojnamaReview from "./pages/ClerkRojnamaReview.jsx";
 import ClerkCaseRecords from "./pages/ClerkCaseRecords.jsx";
@@ -62,6 +63,14 @@ function App() {
           }
         />
         <Route
+          path="clerk/cases"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.CLERK]}>
+              <ClerkCases />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="clerk/cases/:caseId/rojnamas"
           element={
             <ProtectedRoute allowedRoles={[ROLES.CLERK]}>
@@ -102,6 +111,14 @@ function App() {
           }
         />
         <Route
+          path="steno/cases"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STENOGRAPHER]}>
+              <ClerkCases />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="steno/corrections"
           element={
             <ProtectedRoute allowedRoles={[ROLES.STENOGRAPHER]}>
@@ -138,6 +155,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={[ROLES.JUDGE]}>
               <JudgeDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="judge/cases"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.JUDGE]}>
+              <ClerkCases />
             </ProtectedRoute>
           }
         />

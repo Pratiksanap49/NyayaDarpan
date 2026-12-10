@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import AppIcon from "../common/AppIcon.jsx";
 import Button from "../ui/Button.jsx";
 import StatusBadge from "../ui/StatusBadge.jsx";
 
@@ -235,9 +236,10 @@ function ScheduleTable({
                       type="button"
                       disabled
                       title="Coming soon"
-                      className="min-h-9 rounded-md bg-brand-blue px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-70"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-brand-blue px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                      AI Brief
+                      <AppIcon name="sparkles" className="h-3.5 w-3.5 shrink-0" />
+                      <span>AI Brief</span>
                     </button>
                   </td>
                   <td className={`${compact ? "px-2 py-2" : "px-5 py-4"} whitespace-nowrap`}>
@@ -245,9 +247,10 @@ function ScheduleTable({
                       type="button"
                       disabled
                       title="Coming soon"
-                      className="min-h-9 min-w-9 rounded-md border border-[#cde9e3] bg-[#effbf8] px-2 text-base font-bold text-[#168c76] disabled:cursor-not-allowed disabled:opacity-70"
+                      aria-label="Send brief to judge (coming soon)"
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-[#cde9e3] bg-[#effbf8] px-2 text-[#168c76] disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                      →
+                      <AppIcon name="send" className="h-4 w-4 shrink-0" />
                     </button>
                   </td>
                 </>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import AppIcon from "../components/common/AppIcon.jsx";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -69,6 +69,12 @@ function AddCase() {
     setFieldErrors((current) => ({ ...current, [name]: undefined }));
   };
 
+  const handleReset = () => {
+    setForm(initialForm);
+    setFieldErrors({});
+    dispatch(resetCreateCase());
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     const errors = validateForm(form);
@@ -88,16 +94,9 @@ function AddCase() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <Link
-        to="/clerk"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-brand-muted hover:text-brand-blue"
-      >
-        <span aria-hidden="true">←</span> Back to Dashboard
-      </Link>
-
       <header className="flex items-center gap-4">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand-sky text-2xl text-brand-blue">
-          <span aria-hidden="true">＋</span>
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand-sky text-brand-blue">
+          <AppIcon name="addCase" className="h-7 w-7 shrink-0" />
         </span>
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Create New Case</h1>
@@ -233,12 +232,14 @@ function AddCase() {
           </section>
 
           <div className="flex justify-end gap-3 border-t border-brand-border pt-4">
-            <Link
-              to="/clerk"
-              className="inline-flex min-h-10 items-center rounded-md border border-brand-input px-4 text-sm font-semibold text-brand-muted hover:bg-slate-50"
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleReset}
+              disabled={createStatus === "loading"}
             >
-              Cancel
-            </Link>
+              Reset
+            </Button>
             <Button
               type="submit"
               loading={createStatus === "loading"}

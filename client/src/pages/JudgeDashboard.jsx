@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import AppIcon from "../components/common/AppIcon.jsx";
 import ScheduleTable from "../components/dashboard/ScheduleTable.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
 import Alert from "../components/ui/Alert.jsx";
@@ -58,9 +59,9 @@ function JudgeDashboard() {
           className="grid grid-cols-1 gap-3 sm:grid-cols-3"
           aria-label="Today's statistics"
         >
-          <StatCard dashboard icon="▣" label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
-          <StatCard dashboard icon="▤" variant="orange" label="Pending Cases" value={stats.pendingCases} hint="Cases awaiting proceedings" />
-          <StatCard dashboard icon="●" variant="green" label="Completed Hearings" value={stats.completed} hint="Hearings completed today" />
+          <StatCard dashboard icon={<AppIcon name="totalCases" />} label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
+          <StatCard dashboard icon={<AppIcon name="clock" />} variant="orange" label="Pending Cases" value={stats.pendingCases} hint="Cases awaiting proceedings" />
+          <StatCard dashboard icon={<AppIcon name="checkCircle" />} variant="green" label="Completed Hearings" value={stats.completed} hint="Hearings completed today" />
         </section>
       ) : null}
 
@@ -105,11 +106,12 @@ function JudgeDashboard() {
               displayMode="judge"
               renderActions={() => (
                 <Button
-                  variant="outline"
+                  variant="primary"
                   size="md"
                   disabled
                   title="Coming soon"
-                  className="min-h-9 bg-brand-blue text-white hover:bg-brand-blue-dark"
+                  leftIcon={<AppIcon name="sparkles" className="h-3.5 w-3.5 shrink-0" />}
+                  className="min-h-9 gap-1.5 px-3 text-xs"
                 >
                   AI Brief
                 </Button>
@@ -119,8 +121,8 @@ function JudgeDashboard() {
         )}
       </section>
       <div className="flex items-start gap-4 rounded-lg border border-[#cfe5fb] bg-[#eaf4ff] p-4">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-blue text-xl font-bold text-white">
-          i
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-blue text-white">
+          <AppIcon name="info" className="h-5 w-5 shrink-0" />
         </span>
         <div>
           <strong className="text-lg text-brand-navy">Hearing Overview</strong>

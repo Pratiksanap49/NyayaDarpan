@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import AppIcon from "../components/common/AppIcon.jsx";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -89,6 +89,12 @@ function ScheduleHearing() {
     setFieldErrors((current) => ({ ...current, [name]: undefined }));
   };
 
+  const handleReset = () => {
+    setForm(initialForm);
+    setFieldErrors({});
+    dispatch(resetScheduleHearing());
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     const errors = validateForm(form);
@@ -117,25 +123,9 @@ function ScheduleHearing() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <Link
-        to="/clerk"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-brand-muted hover:text-brand-blue"
-      >
-        <span aria-hidden="true">←</span> Back to Dashboard
-      </Link>
-
       <header className="flex items-center gap-4">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand-sky text-brand-blue">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="h-7 w-7"
-          >
-            <path d="M7 3v4m10-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z" />
-          </svg>
+          <AppIcon name="schedule" className="h-7 w-7 shrink-0" />
         </span>
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">
@@ -231,12 +221,14 @@ function ScheduleHearing() {
           </section>
 
           <div className="flex justify-end gap-3 border-t border-brand-border pt-4">
-            <Link
-              to="/clerk"
-              className="inline-flex min-h-10 items-center rounded-md border border-brand-input px-4 text-sm font-semibold text-brand-muted hover:bg-slate-50"
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleReset}
+              disabled={schedulingStatus === "loading"}
             >
-              Cancel
-            </Link>
+              Reset
+            </Button>
             <Button
               type="submit"
               loading={schedulingStatus === "loading"}

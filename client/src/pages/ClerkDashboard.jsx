@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import AppIcon from "../components/common/AppIcon.jsx";
 import ScheduleTable from "../components/dashboard/ScheduleTable.jsx";
 import StatCard from "../components/dashboard/StatCard.jsx";
 import Alert from "../components/ui/Alert.jsx";
@@ -63,10 +64,10 @@ function ClerkDashboard() {
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
           aria-label="Today's statistics"
         >
-          <StatCard dashboard icon="▣" label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
-          <StatCard dashboard icon="▤" variant="orange" label="Pending Review" value={stats.pendingCases} hint="Rojnama records need to be reviewed" />
-          <StatCard dashboard icon="●" variant="green" label="Approved Rojnamas" value={stats.completed} hint="Rojnamas approved today" />
-          <StatCard dashboard icon="!" variant="red" label="Upcoming Hearings" value={stats.upcoming} hint="Today's hearings marked upcoming" />
+          <StatCard dashboard icon={<AppIcon name="totalCases" />} label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
+          <StatCard dashboard icon={<AppIcon name="clock" />} variant="orange" label="Pending Review" value={stats.pendingCases} hint="Rojnama records need to be reviewed" />
+          <StatCard dashboard icon={<AppIcon name="checkCircle" />} variant="green" label="Approved Rojnamas" value={stats.completed} hint="Rojnamas approved today" />
+          <StatCard dashboard icon={<AppIcon name="upcoming" />} variant="red" label="Upcoming Hearings" value={stats.upcoming} hint="Today's hearings marked upcoming" />
         </section>
       ) : null}
 
@@ -112,12 +113,6 @@ function ClerkDashboard() {
           <h2 className="text-lg font-bold text-brand-navy">
             Pending Clerk Actions
           </h2>
-          <Link
-            to="/clerk/pending"
-            className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
-          >
-            View all
-          </Link>
         </div>
         {pendingError ? (
           <div className="mt-3">

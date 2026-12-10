@@ -6,6 +6,7 @@ import {
   ROLES,
 } from "../constants/app.js";
 import Logo from "../components/common/Logo.jsx";
+import AppIcon from "../components/common/AppIcon.jsx";
 import {
   Alert,
   Button,
@@ -49,47 +50,6 @@ function PeopleIcon() {
       <circle cx="37" cy="20" r="4" />
       <path d="M13 34c0-6 4.7-10 11-10s11 4 11 10v2H13v-2Z" />
       <path d="M5 35c.3-4.7 2.5-7 6-7 2.2 0 3.8.7 5 2M43 35c-.3-4.7-2.5-7-6-7-2.2 0-3.8.7-5 2" />
-    </svg>
-  );
-}
-
-function UserIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="mr-2.5 h-4 w-4 shrink-0 stroke-brand-icon [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.6]"
-      viewBox="0 0 24 24"
-      fill="none"
-    >
-      <circle cx="12" cy="8" r="3.2" />
-      <path d="M5.5 19c.6-3.4 2.7-5.2 6.5-5.2s5.9 1.8 6.5 5.2" />
-    </svg>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="mr-2.5 h-4 w-4 shrink-0 stroke-brand-icon [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.6]"
-      viewBox="0 0 24 24"
-      fill="none"
-    >
-      <rect x="5.5" y="10" width="13" height="10" rx="2" />
-      <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10M12 14v2" />
-    </svg>
-  );
-}
-
-function ArrowIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-[18px] w-[18px] stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8]"
-      viewBox="0 0 24 24"
-      fill="none"
-    >
-      <path d="M5 12h13M13 7l5 5-5 5" />
     </svg>
   );
 }
@@ -222,7 +182,7 @@ function Login() {
               <Input
                 label={roleLabel}
                 id="roleId"
-                icon={<UserIcon />}
+                icon={<AppIcon name="user" className="mr-2.5 h-4 w-4 shrink-0 text-brand-icon" strokeWidth={1.6} />}
                 type="text"
                 value={roleId}
                 onChange={(event) => {
@@ -241,7 +201,7 @@ function Login() {
               <PasswordInput
                 label="Password"
                 id="password"
-                icon={<LockIcon />}
+                icon={<AppIcon name="lock" className="mr-2.5 h-4 w-4 shrink-0 text-brand-icon" strokeWidth={1.6} />}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
@@ -279,7 +239,7 @@ function Login() {
               fullWidth
               loading={submitting}
               loadingText="Signing in..."
-              rightIcon={<ArrowIcon />}
+              rightIcon={<AppIcon name="arrowRight" className="h-[18px] w-[18px] shrink-0" />}
             >
               Sign In
             </Button>

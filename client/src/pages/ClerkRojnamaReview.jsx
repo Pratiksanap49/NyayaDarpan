@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -90,7 +90,6 @@ function ClerkRojnamaReview() {
   if (!hasCurrentRecord) {
     return (
       <div className="space-y-5">
-        <BackLink />
         {fetchError ? (
           <Alert variant="error">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -107,8 +106,6 @@ function ClerkRojnamaReview() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <BackLink />
-
       <header>
         <p className="text-sm font-semibold text-[var(--color-accent)]">
           Clerk review
@@ -222,17 +219,6 @@ function ClerkRojnamaReview() {
         <PreviousVersions revisions={current.revisions} />
       </Card>
     </div>
-  );
-}
-
-function BackLink() {
-  return (
-    <Link
-      to="/clerk/pending"
-      className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
-    >
-      Back to pending list
-    </Link>
   );
 }
 

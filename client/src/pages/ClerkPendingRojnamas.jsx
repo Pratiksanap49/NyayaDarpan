@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -23,13 +23,6 @@ function ClerkPendingRojnamas() {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/clerk"
-        className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
-      >
-        Back to dashboard
-      </Link>
-
       <header>
         <p className="text-sm font-semibold text-[var(--color-accent)]">
           Clerk review

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
@@ -34,13 +34,6 @@ function ClerkCaseRecords() {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/clerk"
-        className="text-sm font-semibold text-[var(--color-accent)] hover:underline"
-      >
-        Back to dashboard
-      </Link>
-
       <header>
         <p className="text-sm font-semibold text-[var(--color-accent)]">
           Case records

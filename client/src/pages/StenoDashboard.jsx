@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import AppIcon from "../components/common/AppIcon.jsx";
 import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -87,9 +88,9 @@ function StenoDashboard() {
           className="grid grid-cols-1 gap-3 sm:grid-cols-3"
           aria-label="Today's statistics"
         >
-          <StatCard dashboard icon="▣" variant="blue" label="Total cases today" value={stats.totalToday} hint="Cases scheduled for hearing" />
-          <StatCard dashboard icon="▤" variant="orange" label="Pending Rojnama entries" value={stats.pendingCases} hint="Hearing records need to be typed/updated" />
-          <StatCard dashboard icon="●" variant="green" label="Completed Rojnama entries" value={stats.completed} hint="Rojnamas submitted to Clerk" />
+          <StatCard dashboard icon={<AppIcon name="totalCases" />} variant="blue" label="Total cases today" value={stats.totalToday} hint="Cases scheduled for hearing" />
+          <StatCard dashboard icon={<AppIcon name="clock" />} variant="orange" label="Pending Rojnama entries" value={stats.pendingCases} hint="Hearing records need to be typed/updated" />
+          <StatCard dashboard icon={<AppIcon name="checkCircle" />} variant="green" label="Completed Rojnama entries" value={stats.completed} hint="Rojnamas submitted to Clerk" />
         </section>
       ) : null}
 

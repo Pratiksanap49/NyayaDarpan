@@ -3,58 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ROLE_LABELS } from "../../constants/navigation.js";
 import { useAuth } from "../../features/auth/useAuth.js";
 import Logo from "../common/Logo.jsx";
-
-function UserIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-    >
-      <circle cx="12" cy="8" r="3.2" />
-      <path d="M5.5 19c.6-3.4 2.7-5.2 6.5-5.2s5.9 1.8 6.5 5.2" />
-    </svg>
-  );
-}
-
-function MenuIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-    >
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-    >
-      <path d="m7 10 5 5 5-5" />
-    </svg>
-  );
-}
+import AppIcon from "../common/AppIcon.jsx";
 
 // Navbar accepts an onMenuClick callback (opens drawer on mobile, toggles collapse on desktop).
 function Navbar({ onMenuClick, menuButtonRef }) {
@@ -102,7 +51,7 @@ function Navbar({ onMenuClick, menuButtonRef }) {
           onClick={onMenuClick}
           aria-label="Toggle navigation menu"
         >
-          <MenuIcon />
+          <AppIcon name="menu" />
         </button>
         <Logo size="sm" subtitle />
       </div>
@@ -121,9 +70,9 @@ function Navbar({ onMenuClick, menuButtonRef }) {
             aria-expanded={menuOpen}
             aria-haspopup="menu"
           >
-            <UserIcon />
+            <AppIcon name="user" />
             <span className="hidden sm:inline">{roleLabel}</span>
-            <ChevronIcon />
+            <AppIcon name="chevronDown" className="h-4 w-4 shrink-0" />
           </button>
           {menuOpen && (
             <div

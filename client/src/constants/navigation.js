@@ -8,23 +8,25 @@ export const ROLE_LABELS = {
 
 export const NAV_CONFIG = {
   [ROLES.CLERK]: [
-    { label: "Dashboard", path: "/clerk", icon: "dashboard", ready: true },
+    { label: "Dashboard", path: "/clerk", icon: "dashboard", end: true, ready: true },
     {
       label: "Pending Rojnamas",
       path: "/clerk/pending",
-      icon: "remarks",
+      icon: "pending",
       ready: true,
     },
-    { label: "Add Case", path: "/clerk/cases/new", icon: "cases", ready: true },
+    { label: "Cases", path: "/clerk/cases", icon: "cases", end: true, ready: true },
+    { label: "Add Case", path: "/clerk/cases/new", icon: "addCase", ready: true },
     {
       label: "Schedule Hearing",
       path: "/clerk/hearings/new",
-      icon: "cases",
+      icon: "schedule",
       ready: true,
     },
   ],
   [ROLES.STENOGRAPHER]: [
-    { label: "Dashboard", path: "/steno", icon: "dashboard", ready: true },
+    { label: "Dashboard", path: "/steno", icon: "dashboard", end: true, ready: true },
+    { label: "Cases", path: "/steno/cases", icon: "cases", end: true, ready: true },
     {
       label: "Clerk Remarks",
       path: "/steno/corrections",
@@ -33,6 +35,7 @@ export const NAV_CONFIG = {
     },
   ],
   [ROLES.JUDGE]: [
-    { label: "Dashboard", path: "/judge", icon: "dashboard", ready: true },
+    { label: "Dashboard", path: "/judge", icon: "dashboard", end: true, ready: true },
+    { label: "Cases", path: "/judge/cases", icon: "cases", end: true, ready: true },
   ],
 };
