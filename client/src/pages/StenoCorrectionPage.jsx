@@ -5,6 +5,7 @@ import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import RojnamaFields from "../components/rojnama/RojnamaFields.jsx";
+import PreviousVersions from "../components/rojnama/PreviousVersions.jsx";
 import {
   fetchRojnama,
   resubmitRojnama,
@@ -15,19 +16,12 @@ import {
   toDateInputValue,
 } from "../utils/rojnamaForm.js";
 import { validateRojnamaForm } from "../utils/formValidation.js";
+import { formatDateTime } from "../utils/dateFormat.js";
 
 const statusStyles = {
   needs_correction: "bg-amber-100 text-amber-800",
   resubmitted: "bg-cyan-100 text-cyan-800",
 };
-
-const formatDateTime = (value) =>
-  value
-    ? new Intl.DateTimeFormat("en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(value))
-    : "-";
 
 const formReducer = (state, action) => {
   if (action.type === "hydrate") {
@@ -293,40 +287,6 @@ function StenoCorrectionPage() {
         <PreviousVersions revisions={current.revisions} />
       </Card>
     </div>
-  );
-}
-
-function PreviousVersions({ revisions = [] }) {
-  return (
-    <section className="mt-6 border-t border-brand-border pt-6">
-      <h2 className="text-lg font-bold text-brand-navy">Previous versions</h2>
-      {revisions.length === 0 ? (
-        <p className="mt-3 text-sm text-brand-muted">No previous versions</p>
-      ) : (
-        <div className="mt-3 space-y-3">
-          {[...revisions].reverse().map((revision) => (
-            <div
-              key={revision.version}
-              className="rounded-md border border-brand-border bg-slate-50 p-3"
-            >
-              <p className="text-sm font-semibold text-brand-navy">
-                Version {revision.version}
-              </p>
-              <p className="mt-1 text-sm text-brand-gray">
-                Returned remark: {revision.returnedRemark}
-              </p>
-              <p className="mt-1 text-xs text-brand-muted">
-                Saved {formatDateTime(revision.savedAt)}
-              </p>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-brand-gray">
-                {revision.purpose || "-"} • {revision.business || "-"} •{" "}
-                {revision.orderDirections || "-"}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
   );
 }
 

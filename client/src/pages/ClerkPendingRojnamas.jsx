@@ -6,16 +6,7 @@ import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import StatusBadge from "../components/ui/StatusBadge.jsx";
 import { fetchPendingRojnamas } from "../features/rojnama/rojnamaSlice.js";
-
-const formatDate = (value) => {
-  if (!value) {
-    return "-";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-  }).format(new Date(value));
-};
+import { formatDate } from "../utils/dateFormat.js";
 
 function ClerkPendingRojnamas() {
   const dispatch = useDispatch();

@@ -415,7 +415,6 @@ const seed = async () => {
       "resubmitted",
       "approved",
     ];
-    console.log('Development password for all users: "password123"');
     console.log("Seed summary:", {
       users: users.length,
       cases: cases.length,
@@ -427,6 +426,7 @@ const seed = async () => {
           rojnamas.filter((rojnama) => rojnama.status === status).length,
         ]),
       ),
+      courtId: DEV_COURT_ID,
       roleIds: {
         clerk: DEV_CLERK_ROLE_ID,
         judge: DEV_JUDGE_ROLE_ID,

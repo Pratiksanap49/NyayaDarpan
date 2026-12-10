@@ -98,10 +98,10 @@ const getLocalDayKey = (value) => {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 };
 
-// Return today's hearings in chronological display-time order.
-const getTodaySchedule = async (req, res) => {
+// Return the same role-scoped schedule data used by both schedule and stats responses.
+const getTodayScheduleData = async (user) => {
   const [scopedCases, { startOfToday, startOfTomorrow }] = await Promise.all([
-    getScopedCases(req.user),
+    getScopedCases(user),
     Promise.resolve(getTodayRange()),
   ]);
   const caseIds = scopedCases.map(({ _id }) => _id);
@@ -118,7 +118,7 @@ const getTodaySchedule = async (req, res) => {
     ? await Rojnama.find({
         caseId: { $in: caseIds },
         hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
-        ...getRojnamaVisibility(req.user),
+        ...getRojnamaVisibility(user),
       })
         .select("_id caseId hearingDate status updatedAt")
         .sort({ updatedAt: -1 })
@@ -138,8 +138,7 @@ const getTodaySchedule = async (req, res) => {
     timeToMinutes(first.time) - timeToMinutes(second.time),
   );
 
-  return res.json(
-    hearings.map(({ _id, time, status, hearingDate, caseId }) => {
+  const schedule = hearings.map(({ _id, time, status, hearingDate, caseId }) => {
       const rojnama = latestRojnamaByHearing.get(
         `${caseId._id}:${getLocalDayKey(hearingDate)}`,
       );
@@ -159,8 +158,15 @@ const getTodaySchedule = async (req, res) => {
           defendant: caseId.defendant,
         },
       };
-    }),
-  );
+    });
+
+  return { scopedCases, schedule };
+};
+
+// Return today's hearings in chronological display-time order.
+const getTodaySchedule = async (req, res) => {
+  const { schedule } = await getTodayScheduleData(req.user);
+  return res.json(schedule);
 };
 
 const scheduleHearing = async (req, res) => {
@@ -239,31 +245,35 @@ const scheduleHearing = async (req, res) => {
   return res.status(201).json(createdHearing);
 };
 
-// Return today's hearing status counts and the user's pending-case count.
+// Return today's hearing and role-visible Rojnama status counts.
 const getTodayStats = async (req, res) => {
-  const [scopedCases, { startOfToday, startOfTomorrow }] = await Promise.all([
-    getScopedCases(req.user),
-    Promise.resolve(getTodayRange()),
-  ]);
-  const caseIds = scopedCases.map(({ _id }) => _id);
-  const [hearings, pendingCases] = await Promise.all([
-    Hearing.find({
-      caseId: { $in: caseIds },
-      hearingDate: { $gte: startOfToday, $lt: startOfTomorrow },
-    })
-      .select("status")
-      .lean(),
-    Promise.resolve(
-      scopedCases.filter(({ status }) => status === "pending").length,
-    ),
-  ]);
+  const { scopedCases, schedule } = await getTodayScheduleData(req.user);
+  const pendingCases =
+    req.user.role === "judge"
+      ? scopedCases.filter(({ status }) => status === "pending").length
+      : req.user.role === "clerk"
+        ? schedule.filter(({ rojnamaStatus }) =>
+            ["submitted", "resubmitted"].includes(rojnamaStatus),
+          ).length
+        : schedule.filter(({ rojnamaStatus }) =>
+            [null, "draft", "needs_correction"].includes(rojnamaStatus),
+          ).length;
+  const completed =
+    req.user.role === "judge"
+      ? schedule.filter(({ status }) => status === "Completed").length
+      : req.user.role === "clerk"
+        ? schedule.filter(({ rojnamaStatus }) => rojnamaStatus === "approved")
+            .length
+        : schedule.filter(({ rojnamaStatus }) =>
+            ["submitted", "resubmitted", "approved"].includes(rojnamaStatus),
+          ).length;
 
   const stats = {
-    totalToday: hearings.length,
-    completed: hearings.filter(({ status }) => status === "Completed").length,
-    ongoing: hearings.filter(({ status }) => status === "Ongoing").length,
-    upcoming: hearings.filter(({ status }) => status === "Upcoming").length,
-    scheduled: hearings.filter(({ status }) => status === "Scheduled").length,
+    totalToday: schedule.length,
+    completed,
+    ongoing: schedule.filter(({ status }) => status === "Ongoing").length,
+    upcoming: schedule.filter(({ status }) => status === "Upcoming").length,
+    scheduled: schedule.filter(({ status }) => status === "Scheduled").length,
     pendingCases,
   };
 

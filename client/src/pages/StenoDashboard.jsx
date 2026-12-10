@@ -9,6 +9,7 @@ import StatCard from "../components/dashboard/StatCard.jsx";
 import { fetchSchedule, fetchStats } from "../features/hearings/hearingSlice.js";
 import { useAuth } from "../features/auth/useAuth.js";
 import { createDraft } from "../features/rojnama/rojnamaSlice.js";
+import { formatDashboardDate } from "../utils/dateFormat.js";
 import { getGreeting } from "../utils/greeting.js";
 
 
@@ -64,7 +65,7 @@ function StenoDashboard() {
         </h1>
         <p className="mt-1 text-sm text-brand-muted">
           Overview of today&apos;s court proceedings <span className="mx-1">•</span>{" "}
-          {new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "long", year: "numeric" }).format(new Date())}
+          {formatDashboardDate()}
         </p>
       </header>
 

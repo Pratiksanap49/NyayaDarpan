@@ -271,13 +271,6 @@ function Login() {
                 />
                 <span>Remember this device</span>
               </label>
-              <button
-                className="border-0 bg-transparent p-0 text-brand-blue"
-                type="button"
-                onClick={(event) => event.preventDefault()}
-              >
-                Forgot Password?
-              </button>
             </div>
 
             <Button

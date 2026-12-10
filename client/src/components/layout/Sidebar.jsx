@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { NAV_CONFIG, ROLE_LABELS } from "../../constants/navigation.js";
 import { useAuth } from "../../features/auth/useAuth.js";
@@ -36,18 +36,37 @@ function Icon({ name }) {
 function Sidebar({ open, onClose, collapsed, onToggle }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const asideRef = useRef(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    window.matchMedia("(max-width: 767px)").matches,
+  );
   const items = NAV_CONFIG[user?.role] || [];
   const roleLabel = ROLE_LABELS[user?.role] || "Staff";
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const handleMediaChange = () => setIsMobile(mediaQuery.matches);
+    handleMediaChange();
+    mediaQuery.addEventListener("change", handleMediaChange);
+    return () => mediaQuery.removeEventListener("change", handleMediaChange);
+  }, []);
+
+  useEffect(() => {
+    if (open && isMobile) {
+      asideRef.current?.querySelector("nav a[href]")?.focus();
+    }
+  }, [open, isMobile]);
+
+  useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        onClose();
+      if (event.key === "Escape" && open && isMobile) {
+        event.preventDefault();
+        onClose(true);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [isMobile, onClose, open]);
 
   const handleLogout = () => {
     logout();
@@ -104,10 +123,12 @@ function Sidebar({ open, onClose, collapsed, onToggle }) {
           type="button"
           aria-label="Close navigation menu"
           className="fixed inset-0 z-30 bg-slate-900/30 md:hidden"
-          onClick={onClose}
+          onClick={() => onClose(true)}
         />
       )}
       <aside
+        ref={asideRef}
+        inert={isMobile && !open}
         className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#e0eaf5] bg-white px-3 py-4 transition-all duration-200 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"}
           md:static md:translate-x-0 md:self-stretch

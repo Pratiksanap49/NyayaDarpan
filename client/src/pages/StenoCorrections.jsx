@@ -5,16 +5,7 @@ import Alert from "../components/ui/Alert.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import { fetchNeedsCorrection } from "../features/rojnama/rojnamaSlice.js";
-
-const formatDate = (value) => {
-  if (!value) {
-    return "-";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(
-    new Date(value),
-  );
-};
+import { formatDate } from "../utils/dateFormat.js";
 
 function StenoCorrections() {
   const dispatch = useDispatch();

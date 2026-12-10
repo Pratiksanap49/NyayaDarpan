@@ -12,18 +12,8 @@ import {
   fetchStats,
 } from "../features/hearings/hearingSlice.js";
 import { fetchPendingRojnamas } from "../features/rojnama/rojnamaSlice.js";
+import { formatDashboardDate, formatDate } from "../utils/dateFormat.js";
 import { getGreeting } from "../utils/greeting.js";
-
-
-const formatDate = (value) => {
-  if (!value) {
-    return "-";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-  }).format(new Date(value));
-};
 
 function ClerkDashboard() {
   const dispatch = useDispatch();
@@ -53,11 +43,7 @@ function ClerkDashboard() {
         </h1>
         <p className="mt-1 text-sm text-brand-muted">
           Overview of today&apos;s court proceedings <span className="mx-1">•</span>{" "}
-          {new Intl.DateTimeFormat("en-IN", {
-            day: "2-digit",
-            month: "long",
-            year: "numeric",
-          }).format(new Date())}
+          {formatDashboardDate()}
         </p>
       </header>
 
@@ -78,9 +64,9 @@ function ClerkDashboard() {
           aria-label="Today's statistics"
         >
           <StatCard dashboard icon="▣" label="Total Cases Today" value={stats.totalToday} hint="Cases scheduled for hearing" />
-          <StatCard dashboard icon="▤" variant="orange" label="Pending Updates" value={stats.pendingCases} hint="Rojnama records need to be updated" />
-          <StatCard dashboard icon="●" variant="green" label="Completed Hearings" value={stats.completed} hint="Hearings completed today" />
-          <StatCard dashboard icon="!" variant="red" label="Next Date Pending" value={stats.upcoming} hint="Cases require next-date recording" />
+          <StatCard dashboard icon="▤" variant="orange" label="Pending Review" value={stats.pendingCases} hint="Rojnama records need to be reviewed" />
+          <StatCard dashboard icon="●" variant="green" label="Approved Rojnamas" value={stats.completed} hint="Rojnamas approved today" />
+          <StatCard dashboard icon="!" variant="red" label="Upcoming Hearings" value={stats.upcoming} hint="Today's hearings marked upcoming" />
         </section>
       ) : null}
 

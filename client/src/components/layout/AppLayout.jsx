@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { useAuth } from "../../features/auth/useAuth.js";
 import Footer from "./Footer.jsx";
@@ -8,6 +8,7 @@ import Sidebar from "./Sidebar.jsx";
 // AppLayout manages sidebar open (mobile drawer) and collapsed (desktop icon-only) states.
 function AppLayout() {
   const { user } = useAuth();
+  const menuButtonRef = useRef(null);
   // Mobile: drawer open/close
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Desktop: collapsed to icon-only
@@ -22,16 +23,23 @@ function AppLayout() {
     }
   };
 
+  const handleSidebarClose = (returnFocus = false) => {
+    setSidebarOpen(false);
+    if (returnFocus) {
+      menuButtonRef.current?.focus();
+    }
+  };
+
   return (
     <div
       data-role={user?.role || ""}
       className="flex h-screen flex-col overflow-hidden bg-[#eff7fb] text-brand-navy"
     >
-      <Navbar onMenuClick={handleToggle} />
+      <Navbar onMenuClick={handleToggle} menuButtonRef={menuButtonRef} />
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
           open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
+          onClose={handleSidebarClose}
           collapsed={sidebarCollapsed}
           onToggle={() => setSidebarCollapsed((prev) => !prev)}
         />
